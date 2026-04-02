@@ -1,0 +1,910 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Onsite v3.10.2 - Online Service Request Management System">
+  <meta name="theme-color" content="#6366F1">
+  <meta name="color-scheme" content="light">
+  <title>Onsite v3.10.2 - Online Service Request</title>
+  
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+  
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="manifest" href="manifest.json">
+</head>
+<body>
+  <div id="app" class="app-container">
+    
+    <!-- Landing Splash Page -->
+    <div id="landingScreen" style="position: fixed; inset: 0; background: linear-gradient(135deg, #4f46e5 0%, #312e81 100%); z-index: 10000; display: flex; flex-direction: column; align-items: center; justify-content: center; color: white; transition: opacity 0.5s ease-out, transform 0.5s ease-out;">
+      
+      <!-- Logo/Icon Illustration -->
+      <div style="width: 120px; height: 120px; background: rgba(255,255,255,0.1); border-radius: 30px; display: flex; align-items: center; justify-content: center; margin-bottom: 30px; backdrop-filter: blur(10px); box-shadow: 0 10px 25px rgba(0,0,0,0.2);">
+        <span class="material-icons" style="font-size: 64px; color: #fff;">engineering</span>
+      </div>
+
+      <!-- Title & Subtitle -->
+      <h1 style="font-size: 2.5rem; font-weight: 800; margin: 0 0 10px 0; letter-spacing: 1px;">ONSITE</h1>
+      <p style="font-size: 1rem; color: #c7d2fe; margin: 0 0 50px 0; text-align: center; max-width: 80%;">Field Service & Task Management System</p>
+
+      <!-- Action Button -->
+      <button id="btnEnterDashboard" style="background: #ffffff; color: #4338ca; border: none; padding: 16px 40px; border-radius: 100px; font-size: 1.1rem; font-weight: 700; cursor: pointer; display: flex; align-items: center; gap: 10px; box-shadow: 0 10px 20px rgba(0,0,0,0.15); transition: transform 0.2s;">
+        <span class="material-icons" style="font-size: 20px;">rocket_launch</span>
+        WELCOME
+      </button>
+
+      <!-- Fixed Footer branding -->
+      <div style="position: absolute; bottom: 30px; font-size: 0.8rem; color: rgba(255,255,255,0.5);">
+        v3.10.2 • Progress Mode
+      </div>
+    </div>
+
+    <!-- Dashboard Menu Page -->
+    <div id="dashboardMenuScreen" style="position: fixed; inset: 0; background: #f0f2f5; z-index: 9999; display: none; flex-direction: column; opacity: 0; transition: opacity 0.4s ease-out;">
+      
+      <!-- Top Navbar -->
+      <nav id="dashboardNavbar" style="background: linear-gradient(135deg, #1e293b 0%, #0f172a 60%, rgba(56,189,248,0.15) 100%); padding: 0 24px; height: 56px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 12px rgba(0,0,0,0.3); position: relative; overflow: hidden;">
+        <!-- Glass shine effect -->
+        <div style="position: absolute; inset: 0; background: linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.03) 50%, transparent 100%); pointer-events: none;"></div>
+        
+        <!-- Left: Logo & Title -->
+        <div style="display: flex; align-items: center; gap: 10px; z-index: 1;">
+          <div style="width: 36px; height: 36px; background: linear-gradient(135deg, #38bdf8, #6366f1); border-radius: 10px; display: flex; align-items: center; justify-content: center;">
+            <span class="material-icons" style="font-size: 22px; color: #fff;">hub</span>
+          </div>
+          <span style="font-size: 1.15rem; font-weight: 800; color: #fff; letter-spacing: 1px;">ON<span style="color: #38bdf8;">SITE</span></span>
+        </div>
+
+        <!-- Right: Profile & Logout -->
+        <div style="display: flex; align-items: center; gap: 8px; z-index: 1;">
+          <button id="btnNavProfile" style="background: rgba(255,255,255,0.08); border: 1px solid rgba(255,255,255,0.12); padding: 10px; border-radius: 50%; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s;" title="Profile">
+            <span class="material-icons" style="font-size: 20px;">person</span>
+          </button>
+          <button id="btnNavLogout" style="background: linear-gradient(135deg, #ef4444, #dc2626); border: none; padding: 10px; border-radius: 50%; color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center; transition: all 0.2s; box-shadow: 0 2px 8px rgba(239,68,68,0.3);" title="Logout">
+            <span class="material-icons" style="font-size: 18px;">logout</span>
+          </button>
+        </div>
+      </nav>
+
+      <!-- Dashboard Content Area -->
+      <div style="flex: 1; overflow-y: auto; padding: 30px 20px;">
+        <!-- Welcome Section -->
+        <div style="text-align: center; margin-bottom: 35px;">
+          <h2 style="font-size: 1.6rem; font-weight: 800; color: #1e293b; margin: 0 0 6px 0;">Dashboard Menu</h2>
+          <p style="font-size: 0.9rem; color: #64748b; margin: 0;">Pilih menu untuk memulai pekerjaan</p>
+        </div>
+
+        <!-- Menu Grid -->
+        <div style="display: grid; grid-template-columns: repeat(auto-fit, minmax(130px, 1fr)); gap: 16px; max-width: 500px; margin: 0 auto;">
+          
+          <!-- 1. New Site -->
+          <button class="dashboard-menu-card" data-menu="datasite" style="background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(99,102,241,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
+            <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">add_location_alt</span>
+            <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">New Site</span>
+          </button>
+
+          <!-- 2. PM -->
+          <button class="dashboard-menu-card" data-menu="tiket" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(245,158,11,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
+            <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">build</span>
+            <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">PM</span>
+          </button>
+
+          <!-- 3. CM -->
+          <button class="dashboard-menu-card" data-menu="logperangkat" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(16,185,129,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
+            <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">construction</span>
+            <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">CM</span>
+          </button>
+        </div>
+
+        <!-- Footer -->
+        <div style="text-align: center; margin-top: 40px; padding-bottom: 20px;">
+          <p style="font-size: 0.75rem; color: #94a3b8;">Onsite v3.10.2 • © 2026 ONSITE System</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Hidden Camera Input and Watermark Canvas -->
+    <input type="file" id="cameraInput" accept="image/*" capture="camera" style="display: none;">
+    <canvas id="watermarkCanvas" style="display: none;"></canvas>
+
+    <!-- Status Bar (decorative) -->
+    <div class="status-bar" id="statusBar">
+      <div class="status-bar-left">
+        <span class="status-time" id="statusTime">18:18</span>
+      </div>
+      <div class="status-bar-right">
+        <span id="statusCellular" class="material-icons-outlined status-icon">signal_cellular_alt</span>
+        <span id="statusNetwork" class="material-icons-outlined status-icon">wifi</span>
+        <span id="statusBattery" class="battery-indicator">--%</span>
+      </div>
+    </div>
+
+    <!-- Header / App Bar -->
+    <header class="app-header" id="appHeader">
+      <div class="header-top">
+        <button class="icon-btn" id="backToDashboard" aria-label="Back to Dashboard" style="margin-right: 8px;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <button class="icon-btn hamburger-btn" id="menuBtn" aria-label="Menu" style="display: none;">
+          <span class="material-icons">menu</span>
+        </button>
+        <h1 class="app-title" id="appTitle">Onsite v3.10.2</h1>
+        <div class="header-actions">
+          <button class="icon-btn" id="sortBtn" aria-label="Sort A-Z">
+            <span class="sort-icon">A<span class="sort-arrow">↓</span>Z</span>
+          </button>
+          <button class="icon-btn" id="filterBtn" aria-label="Filter">
+            <span class="material-icons">filter_list</span>
+          </button>
+          <button class="icon-btn" id="searchBtn" aria-label="Search">
+            <span class="material-icons">search</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Search Bar (hidden by default) -->
+      <div class="search-bar hidden" id="searchBar">
+        <span class="material-icons search-icon">search</span>
+        <input type="text" id="searchInput" placeholder="Cari tugas..." autocomplete="off">
+        <button class="icon-btn search-close" id="searchClose">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <!-- Tab Navigation -->
+      <nav class="tab-nav" id="tabNav">
+        <button class="tab-item active" data-tab="progress" id="tabProgress">
+          PROGRESS(<span class="tab-count" id="countProgress">0</span>)
+        </button>
+        <button class="tab-item" data-tab="approval" id="tabApproval">
+          APPROVAL(<span class="tab-count" id="countApproval">0</span>)
+        </button>
+        <button class="tab-item" data-tab="all" id="tabAll">
+          ALL(<span class="tab-count" id="countAll">5</span>)
+        </button>
+        <div class="tab-indicator" id="tabIndicator"></div>
+      </nav>
+    </header>
+
+    <!-- Main Content -->
+    <main class="main-content" id="mainContent">
+      <!-- Loading Spinner -->
+      <div class="loading-container" id="loadingContainer">
+        <div class="spinner"></div>
+        <p class="loading-text">Memuat data...</p>
+      </div>
+
+      <!-- Empty State -->
+      <div class="empty-state" id="emptyState" style="display: none;">
+        <div class="empty-icon">
+          <span class="material-icons-outlined">inbox</span>
+        </div>
+        <p class="empty-text">No Result</p>
+        <p class="empty-subtext">Tidak ada data yang ditemukan</p>
+      </div>
+
+      <!-- Task List -->
+      <div class="task-list" id="taskList" style="display: none;"></div>
+    </main>
+
+    <!-- Floating Action Button Group -->
+    <div class="fab-group" style="position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column-reverse; gap: 12px; align-items: flex-end; z-index: 1000;">
+      
+      <!-- Add Site FAB (Now at the bottom of the stack) -->
+      <button class="fab" id="fabAddSite" aria-label="Add Site">
+        <span class="material-icons">add</span>
+        <div class="fab-ripple"></div>
+      </button>
+
+      <!-- Menu FAB (Hamburger) (Now above the Add button) -->
+      <button class="fab" id="fabMenuBtn" aria-label="Menu" style="background: white; color: #1e293b; box-shadow: 0 4px 12px rgba(0,0,0,0.15); width: 48px; height: 48px; display: flex !important; order: 1;">
+        <span class="material-icons">menu</span>
+      </button>
+      
+      <!-- Dropdown Menu (Hidden by default, will appear above the Menu button) -->
+      <div id="fabDropdownMenu" style="display: none; flex-direction: column; background: white; border-radius: 16px; box-shadow: 0 8px 32px rgba(0,0,0,0.2); padding: 8px; margin-bottom: 8px; width: 180px; border: 1px solid #e2e8f0; animation: slideUp 0.3s ease-out; order: 2;">
+        <button class="dropdown-item" data-action="home" style="display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: transparent; padding: 12px; border-radius: 12px; color: #1e293b; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;">
+          <span class="material-icons" style="color: #6366f1;">home</span>
+          Dashboard
+        </button>
+        <button class="dropdown-item" data-action="map" style="display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: transparent; padding: 12px; border-radius: 12px; color: #1e293b; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;">
+          <span class="material-icons" style="color: #6366f1;">map</span>
+          Map View
+        </button>
+        <button class="dropdown-item" data-action="locate" style="display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: transparent; padding: 12px; border-radius: 12px; color: #1e293b; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;">
+          <span class="material-icons" style="color: #6366f1;">my_location</span>
+          Lokasi Saya
+        </button>
+        <div style="height: 1px; background: #f1f5f9; margin: 4px 8px;"></div>
+        <button class="dropdown-item" data-action="settings" style="display: flex; align-items: center; gap: 12px; width: 100%; border: none; background: transparent; padding: 12px; border-radius: 12px; color: #1e293b; font-weight: 600; font-size: 0.9rem; cursor: pointer; transition: background 0.2s;">
+          <span class="material-icons" style="color: #64748b;">settings</span>
+          Settings
+        </button>
+      </div>
+    </div>
+
+    <!-- Add Site Modal -->
+    <div class="modal-overlay" id="addSiteModalOverlay"></div>
+    <div class="modal" id="addSiteModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="addSiteClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Tambah Site Baru</h2>
+      </div>
+      <div class="modal-body">
+        <form id="addSiteForm" class="site-form">
+          <div class="form-group">
+            <label for="siteId">SITE ID</label>
+            <input type="text" id="siteId" name="siteId" placeholder="Contoh: S0070441" required>
+          </div>
+          <div class="form-group">
+            <label for="locationName">NAMA LOKASI</label>
+            <input type="text" id="locationName" name="locationName" placeholder="Nama lokasi lengkap" required>
+          </div>
+          <div class="form-group">
+            <label for="coordinates">TITIK KOORDINAT</label>
+            <input type="text" id="coordinates" name="coordinates" placeholder="-3.641789, 117.191423" required>
+            <small style="font-size: 0.7rem; color: #757575;">Format: [Latitude], [Longitude]</small>
+          </div>
+          <div class="form-group">
+            <label for="village">DESA</label>
+            <input type="text" id="village" name="village" placeholder="Nama desa" required>
+          </div>
+          <div class="form-group">
+            <label for="district">KECAMATAN</label>
+            <input type="text" id="district" name="district" placeholder="Nama kecamatan" required>
+          </div>
+          <div class="form-group">
+            <label for="regency">KABUPATEN</label>
+            <input type="text" id="regency" name="regency" placeholder="Nama kabupaten" required>
+          </div>
+          <div class="form-group">
+            <label for="province">PROVINSI</label>
+            <input type="text" id="province" name="province" placeholder="Nama provinsi" required>
+          </div>
+          <div class="form-actions">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSubmitSite">SUBMIT</button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Settings Modal -->
+    <div class="modal-overlay" id="settingsModalOverlay" style="z-index: 2100;"></div>
+    <div class="modal" id="settingsModal" style="z-index: 2101;">
+      <div class="modal-header">
+        <button class="icon-btn" id="settingsModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Settings</h2>
+      </div>
+      <div class="modal-body">
+        <div style="margin-bottom: 24px;">
+          <h3 style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin-bottom: 12px; display: flex; align-items: center; gap: 8px;">
+            <span class="material-icons" style="font-size: 18px;">palette</span>
+            TEMA APLIKASI
+          </h3>
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 12px;">
+            <button class="theme-chip" data-theme="light" style="padding: 16px; border: 2px solid #E5E7EB; border-radius: 12px; background: #fff; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.2s;">
+              <span class="material-icons" style="color: #F59E0B;">light_mode</span>
+              <span style="font-size: 0.85rem; font-weight: 600; color: #374151;">Light Mode</span>
+            </button>
+            <button class="theme-chip" data-theme="dark" style="padding: 16px; border: 2px solid #E5E7EB; border-radius: 12px; background: #1F2937; cursor: pointer; display: flex; flex-direction: column; align-items: center; gap: 8px; transition: all 0.2s;">
+              <span class="material-icons" style="color: #818CF8;">dark_mode</span>
+              <span style="font-size: 0.85rem; font-weight: 600; color: #E5E7EB;">Dark Mode</span>
+            </button>
+          </div>
+        </div>
+        
+        <div style="padding: 16px; background: #F3F4F6; border-radius: 12px; font-size: 0.75rem; color: #6B7280; line-height: 1.5;">
+          <p>⚠️ Pilihan tema saat ini akan merubah tampilan layar awal (Welcome Screen) dan elemen navigasi utama.</p>
+        </div>
+      </div>
+    </div>
+
+    <!-- Side Drawer (Hidden or Replaced by Dropdown) -->
+    <div class="drawer-overlay" id="drawerOverlay" style="display: none;"></div>
+    <aside class="drawer" id="drawer" style="display: none;">
+      <div class="drawer-header">
+        <div class="drawer-avatar">
+          <span class="material-icons">person</span>
+        </div>
+        <div class="drawer-user-info">
+          <h3 class="drawer-user-name">Administrator</h3>
+          <p class="drawer-user-email">admin@osr-system.id</p>
+        </div>
+      </div>
+      <nav class="drawer-menu">
+        <a href="#" class="drawer-item active" data-page="home">
+          <span class="material-icons">home</span>
+          <span>Dashboard</span>
+        </a>
+        <a href="/map" class="drawer-item" data-page="map">
+          <span class="material-icons">map</span>
+          <span>Map View</span>
+        </a>
+        <a href="/map?locate=true" class="drawer-item" data-page="locate">
+          <span class="material-icons">my_location</span>
+          <span>Lokasi Saat Ini</span>
+        </a>
+        <div class="drawer-divider"></div>
+        <a href="#" class="drawer-item" data-page="settings">
+          <span class="material-icons">settings</span>
+          <span>Settings</span>
+        </a>
+        <a href="#" class="drawer-item" data-page="help">
+          <span class="material-icons">help_outline</span>
+          <span>Help & Feedback</span>
+        </a>
+      </nav>
+      <div class="drawer-footer">
+        <p>Onsite v3.10.2</p>
+        <p>© 2026 Onsite System</p>
+      </div>
+    </aside>
+
+    <!-- Filter Bottom Sheet -->
+    <div class="bottom-sheet-overlay" id="filterOverlay"></div>
+    <div class="bottom-sheet" id="filterSheet">
+      <div class="bottom-sheet-handle"></div>
+      <h3 class="bottom-sheet-title">Filter</h3>
+      <div class="filter-options">
+        <div class="filter-group">
+          <label class="filter-label">Priority</label>
+          <div class="filter-chips">
+            <button class="chip active" data-priority="all">Semua</button>
+            <button class="chip" data-priority="high">High</button>
+            <button class="chip" data-priority="medium">Medium</button>
+            <button class="chip" data-priority="low">Low</button>
+          </div>
+        </div>
+      </div>
+      <div class="bottom-sheet-actions">
+        <button class="btn btn-text" id="filterReset">Reset</button>
+        <button class="btn btn-primary" id="filterApply">Terapkan</button>
+      </div>
+    </div>
+
+    <!-- Sort Bottom Sheet -->
+    <div class="bottom-sheet-overlay" id="sortOverlay"></div>
+    <div class="bottom-sheet" id="sortSheet">
+      <div class="bottom-sheet-handle"></div>
+      <h3 class="bottom-sheet-title">Urutkan</h3>
+      <div class="sort-options">
+        <label class="radio-item">
+          <input type="radio" name="sort" value="az" checked>
+          <span class="radio-custom"></span>
+          <span>A - Z</span>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="sort" value="za">
+          <span class="radio-custom"></span>
+          <span>Z - A</span>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="sort" value="newest">
+          <span class="radio-custom"></span>
+          <span>Terbaru</span>
+        </label>
+        <label class="radio-item">
+          <input type="radio" name="sort" value="oldest">
+          <span class="radio-custom"></span>
+          <span>Terlama</span>
+        </label>
+      </div>
+      <div class="bottom-sheet-actions">
+        <button class="btn btn-primary" id="sortApply">Terapkan</button>
+      </div>
+    </div>
+
+    <!-- Task Detail Modal -->
+    <div class="modal-overlay" id="taskModalOverlay"></div>
+    <div class="modal" id="taskModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="modalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Detail Tugas</h2>
+      </div>
+      <div class="modal-body" id="modalBody">
+        <!-- Populated dynamically -->
+      </div>
+    </div>
+
+    <!-- Report Modal -->
+    <div class="modal-overlay" id="reportModalOverlay"></div>
+    <div class="modal" id="reportModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="reportModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Report Details</h2>
+      </div>
+      <div class="modal-body">
+        <div class="report-header-info" style="display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 20px;">
+          <div>
+            <p style="font-size: 0.75rem; color: #757575; margin-bottom: 4px;">Report ID</p>
+            <h3 id="reportDetailId" style="font-size: 1.25rem; font-weight: 700;">VSN.VSIN.O.0046.002</h3>
+          </div>
+          <span class="badge badge-success" style="background: #8BC34A; color: white; border-radius: 12px; padding: 2px 10px; font-size: 0.75rem;">Accept</span>
+        </div>
+
+        <div style="border-bottom: 1px solid #eee; margin-bottom: 20px;"></div>
+
+        <button class="btn btn-primary btn-block" id="btnFillSurvey" style="background: #4F46E5; border: none; padding: 12px; font-weight: 600; border-radius: 8px; margin-bottom: 25px;">
+          Fill Survey
+        </button>
+
+        <div class="summary-section">
+          <div style="display: flex; justify-content: space-between; color: #757575; font-size: 0.75rem; margin-bottom: 15px; padding: 0 5px;">
+            <span style="flex: 2;">Summary</span>
+            <span style="flex: 1; text-align: center;">Filled</span>
+            <span style="flex: 1; text-align: center;">Incomplete</span>
+            <span style="flex: 1; text-align: right;">Total</span>
+          </div>
+
+          <div class="summary-item" style="display: flex; align-items: center; margin-bottom: 20px;">
+            <div style="flex: 2; display: flex; align-items: center; gap: 10px;">
+              <div style="width: 24px; height: 24px; border-radius: 50%; background: #1B5E20;"></div>
+              <p style="font-size: 0.85rem; line-height: 1.2;">1. Technical Data</p>
+            </div>
+            <span id="summaryTechFilled" style="flex: 1; text-align: center; color: #2E7D32; font-weight: 600;">--</span>
+            <span id="summaryTechIncomplete" style="flex: 1; text-align: center; color: #D32F2F;">--</span>
+            <span id="summaryTechTotal" style="flex: 1; text-align: right; color: #1A237E; font-weight: 600;">--</span>
+          </div>
+
+          <div class="summary-item" style="display: flex; align-items: center; margin-bottom: 20px;">
+            <div style="flex: 2; display: flex; align-items: center; gap: 10px;">
+              <div style="width: 24px; height: 24px; border-radius: 50%; background: #1B5E20;"></div>
+              <p style="font-size: 0.85rem;">2. Serial Number Photo</p>
+            </div>
+            <span id="summarySNFilled" style="flex: 1; text-align: center; color: #2E7D32; font-weight: 600;">--</span>
+            <span id="summarySNIncomplete" style="flex: 1; text-align: center; color: #D32F2F;">--</span>
+            <span id="summarySNTotal" style="flex: 1; text-align: right; color: #1A237E; font-weight: 600;">--</span>
+          </div>
+
+          <div class="summary-item" style="display: flex; align-items: center; margin-bottom: 20px;">
+            <div style="flex: 2; display: flex; align-items: center; gap: 10px;">
+              <div style="width: 24px; height: 24px; border-radius: 50%; background: #1B5E20;"></div>
+              <p style="font-size: 0.85rem;">3. Documentation Photo</p>
+            </div>
+            <span id="summaryPhotoFilled" style="flex: 1; text-align: center; color: #2E7D32; font-weight: 600;">--</span>
+            <span id="summaryPhotoIncomplete" style="flex: 1; text-align: center; color: #D32F2F;">--</span>
+            <span id="summaryPhotoTotal" style="flex: 1; text-align: right; color: #1A237E; font-weight: 600;">--</span>
+          </div>
+
+          <div class="summary-item" style="display: flex; align-items: center; margin-bottom: 10px;">
+            <div style="flex: 2; display: flex; align-items: center; gap: 10px;">
+              <div style="width: 24px; height: 24px; border-radius: 50%; background: #1B5E20;"></div>
+              <p style="font-size: 0.85rem;">4. Document</p>
+            </div>
+            <span id="summaryDocFilled" style="flex: 1; text-align: center; color: #2E7D32; font-weight: 600;">--</span>
+            <span id="summaryDocIncomplete" style="flex: 1; text-align: center; color: #D32F2F;">--</span>
+            <span id="summaryDocTotal" style="flex: 1; text-align: right; color: #1A237E; font-weight: 600;">--</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Survey Modal -->
+    <div class="modal-overlay" id="surveyModalOverlay"></div>
+    <div class="modal" id="surveyModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="surveyModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Fill Survey</h2>
+      </div>
+      <div class="modal-body">
+        <form id="surveyForm">
+          <!-- Section 1: Technical Data -->
+          <div class="survey-section" style="margin-bottom: 25px;">
+            <div class="upload-placeholder" id="btnOpenTechData" style="position: relative; border: none; border-radius: 20px; padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #10B981 0%, #059669 100%); cursor: pointer; box-shadow: 0 10px 25px rgba(16, 185, 129, 0.3); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;">
+              <span style="position: absolute; top: -10px; right: -10px; background: rgba(255,255,255,0.1); width: 80px; height: 80px; border-radius: 40px;"></span>
+              <span class="material-icons" style="font-size: 50px; color: #fff; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">assignment</span>
+              <h3 style="font-size: 1.1rem; color: #fff; font-weight: 800; margin: 0; letter-spacing: 0.5px;">1. TECHNICAL DATA</h3>
+              <p style="font-size: 0.75rem; color: rgba(255,255,255,0.8); margin-top: 5px; font-weight: 500;">Sentuh untuk input data teknis</p>
+            </div>
+          </div>
+
+          <!-- Section 2: Foto SN -->
+          <div class="survey-section" style="margin-bottom: 25px;">
+            <div class="upload-placeholder" id="btnOpenSNPhotos" style="position: relative; border: none; border-radius: 20px; padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #6366F1 0%, #4F46E5 100%); cursor: pointer; box-shadow: 0 10px 25px rgba(79, 70, 229, 0.3); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;">
+              <span style="position: absolute; top: -10px; right: -10px; background: rgba(255,255,255,0.1); width: 80px; height: 80px; border-radius: 40px;"></span>
+              <span class="material-icons" style="font-size: 50px; color: #fff; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">photo_camera</span>
+              <h3 style="font-size: 1.1rem; color: #fff; font-weight: 800; margin: 0; letter-spacing: 0.5px;">2. FOTO SERIAL NUMBER</h3>
+              <p style="font-size: 0.75rem; color: rgba(255,255,255,0.8); margin-top: 5px; font-weight: 500;">Sentuh untuk dokumentasi perangkat</p>
+            </div>
+          </div>
+
+          <!-- Section 3: Dokumentasi Foto -->
+          <div class="survey-section" style="margin-bottom: 25px;">
+            <div class="upload-placeholder" id="btnOpenDocsPhoto" style="position: relative; border: none; border-radius: 20px; padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #818CF8 0%, #6366F1 100%); cursor: pointer; box-shadow: 0 10px 25px rgba(99, 102, 241, 0.3); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;">
+              <span style="position: absolute; top: -10px; right: -10px; background: rgba(255,255,255,0.1); width: 80px; height: 80px; border-radius: 40px;"></span>
+              <span class="material-icons" style="font-size: 50px; color: #fff; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">collections</span>
+              <h3 style="font-size: 1.1rem; color: #fff; font-weight: 800; margin: 0; letter-spacing: 0.5px;">3. DOKUMENTASI FOTO</h3>
+              <p style="font-size: 0.75rem; color: rgba(255,255,255,0.8); margin-top: 5px; font-weight: 500;">Sentuh untuk upload foto lapangan</p>
+            </div>
+          </div>
+
+          <!-- Section 4: Dokumen -->
+          <div class="survey-section" style="margin-bottom: 30px;">
+            <div class="upload-placeholder" id="btnOpenDocs" style="position: relative; border: none; border-radius: 20px; padding: 35px 25px; text-align: center; background: linear-gradient(135deg, #4F46E5 0%, #3730A3 100%); cursor: pointer; box-shadow: 0 10px 25px rgba(55, 48, 163, 0.3); transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); overflow: hidden;">
+              <span style="position: absolute; top: -10px; right: -10px; background: rgba(255,255,255,0.1); width: 80px; height: 80px; border-radius: 40px;"></span>
+              <span class="material-icons" style="font-size: 50px; color: #fff; margin-bottom: 12px; filter: drop-shadow(0 4px 6px rgba(0,0,0,0.1));">description</span>
+              <h3 style="font-size: 1.1rem; color: #fff; font-weight: 800; margin: 0; letter-spacing: 0.5px;">4. PILIH DOKUMEN</h3>
+              <p style="font-size: 0.75rem; color: rgba(255,255,255,0.8); margin-top: 5px; font-weight: 500;">Sentuh untuk upload PDF/Doc</p>
+            </div>
+          </div>
+
+          <button type="button" class="btn btn-block" id="btnSaveProgress" style="background: #10B981; border: none; font-weight: 700; color: white; margin-bottom: 12px; height: 50px; border-radius: 12px; box-shadow: 0 4px 12px rgba(16, 185, 129, 0.2); display: flex; align-items: center; justify-content: center; gap: 8px;">
+            <span class="material-icons">save</span>
+            SAVE PROGRESS
+          </button>
+
+          <button type="button" class="btn btn-primary btn-block" id="btnSubmitSurvey" style="background: #6366F1; border: none; font-weight: 700; height: 50px; border-radius: 12px; box-shadow: 0 4px 12px rgba(99, 102, 241, 0.2);">
+            SUBMIT SURVEY
+          </button>
+        </form>
+      </div>
+    </div>
+
+    <!-- Document Modal -->
+    <div class="modal-overlay" id="docModalOverlay"></div>
+    <div class="modal" id="docModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="docModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Unggah Dokumen</h2>
+      </div>
+      <div class="modal-body">
+        <div id="docItemsContainer">
+          <!-- Item 1: Berita Acara Aktivasi -->
+          <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">Berita Acara Aktivasi<span style="color: #ef4444;">*</span></p>
+              <span class="material-icons" style="font-size: 20px; color: #6366F1;">info</span>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+              <div class="photo-upload-btn" style="width: 80px; height: 80px; border: 1px solid #C7D2FE; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+                <span class="material-icons" style="color: #6366F1; font-size: 28px;">add_circle_outline</span>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+                <input type="checkbox" style="width: 18px; height: 18px; cursor: pointer;" class="na-checkbox"> N/A
+              </label>
+            </div>
+          </div>
+
+          <!-- Item 2: Tanda Terima Perangkat -->
+          <div class="doc-card" style="padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">Tanda Terima Perangkat</p>
+              <span class="material-icons" style="font-size: 20px; color: #6366F1;">info</span>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+              <div class="photo-upload-btn" style="width: 80px; height: 80px; border: 1px solid #C7D2FE; border-radius: 8px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+                <span class="material-icons" style="color: #6366F1; font-size: 28px;">add_circle_outline</span>
+              </div>
+              <label style="display: flex; align-items: center; gap: 8px; font-size: 0.85rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+                <input type="checkbox" style="width: 18px; height: 18px; cursor: pointer;" class="na-checkbox"> N/A
+              </label>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- SN Photo Modal -->
+    <div class="modal-overlay" id="snPhotoModalOverlay"></div>
+    <div class="modal" id="snPhotoModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="snPhotoModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Ambil Foto SN</h2>
+      </div>
+      <div class="modal-body" id="snItemsContainer">
+        <!-- Technical Data items could be represented here or we can count doc-cards -->
+        <!-- Item 1: AP 1 -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN AKSES POINT 1<span style="color: #ef4444;">*</span></p>
+            <span class="material-icons" style="font-size: 18px; color: #6366F1;">info</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+              <input type="checkbox" style="width: 16px; height: 16px;" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+
+        <!-- Item 2: AP 2 -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN AKSES POINT 2<span style="color: #ef4444;">*</span></p>
+            <span class="material-icons" style="font-size: 18px; color: #6366F1;">info</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+              <input type="checkbox" style="width: 16px; height: 16px;" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+
+        <!-- Item 3: Modem -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN MODEM<span style="color: #ef4444;">*</span></p>
+            <span class="material-icons" style="font-size: 18px; color: #6366F1;">info</span>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+              <input type="checkbox" style="width: 16px; height: 16px;" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+
+        <!-- More items would go here -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN ROUTER<span style="color: #ef4444;">*</span></p>
+              <span class="material-icons" style="font-size: 18px; color: #6366F1;">info</span>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+               <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+              <label style="display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #4B5563; font-weight: 600; cursor: pointer; padding-bottom: 5px;">
+                <input type="checkbox" style="width: 16px; height: 16px;" class="na-checkbox"> N/A
+              </label>
+            </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN TRANSCIEVER<span style="color: #ef4444;">*</span></p>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+               <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN STABILIZER</p>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+               <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN RAK</p>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+               <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+              <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">SN ANTENA</p>
+            </div>
+            <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+               <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_circle_outline</span>
+            </div>
+            </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Documentation Photo Modal -->
+    <div class="modal-overlay" id="docsPhotoModalOverlay"></div>
+    <div class="modal" id="docsPhotoModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="docsPhotoModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Dokumentasi Foto</h2>
+      </div>
+      <div class="modal-body" id="photoItemsContainer">
+        <!-- Container for documentation photos -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO PERANGKAT KESELURUHAN</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO LABEL PERANGKAT</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO HASIL SPEEDTEST</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO TOWER/POLE</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO GROUNDING</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO KABEL RAPI</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO RUANG SERVER</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 15px; margin-bottom: 20px;">
+          <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px;">
+            <p style="font-size: 0.9rem; font-weight: 700; color: #4338CA; margin: 0;">FOTO OUTDOOR UNIT</p>
+          </div>
+          <div style="display: flex; align-items: flex-end; gap: 15px;">
+            <div class="photo-upload-btn" style="width: 70px; height: 70px; border: 1px solid #9CA3AF; border-radius: 0px; display: flex; align-items: center; justify-content: center; background: #fff; cursor: pointer; overflow: hidden; position: relative;">
+              <span class="material-icons" style="color: #6366F1; font-size: 24px;">add_a_photo</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Technical Data Modal -->
+    <div class="modal-overlay" id="techDataModalOverlay"></div>
+    <div class="modal" id="techDataModal">
+      <div class="modal-header">
+        <button class="icon-btn" id="techDataModalClose">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title">Technical Data</h2>
+      </div>
+      <div class="modal-body" id="techItemsContainer">
+        <!-- Container for technical data items -->
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+          <p style="font-size: 0.85rem; font-weight: 600; color: #4B5563; margin-bottom: 8px;">LATITUDE & LONGITUDE<span style="color: #ef4444;">*</span></p>
+          <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Auto-captured" style="flex: 1; padding: 8px; border: 1px solid #D1D5DB; border-radius: 4px; font-size: 0.8rem;">
+            <label style="display: flex; align-items: center; gap: 5px; font-size: 0.75rem;">
+               <input type="checkbox" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+          <p style="font-size: 0.85rem; font-weight: 600; color: #4B5563; margin-bottom: 8px;">ALTITUDE</p>
+          <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Meters" style="flex: 1; padding: 8px; border: 1px solid #D1D5DB; border-radius: 4px; font-size: 0.8rem;">
+            <label style="display: flex; align-items: center; gap: 5px; font-size: 0.75rem;">
+               <input type="checkbox" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+        <div class="doc-card" style="border-bottom: 1px solid #eee; padding-bottom: 10px; margin-bottom: 15px;">
+          <p style="font-size: 0.85rem; font-weight: 600; color: #4B5563; margin-bottom: 8px;">AZIMUTH ANTENA</p>
+          <div style="display: flex; gap: 10px;">
+            <input type="text" placeholder="Degrees" style="flex: 1; padding: 8px; border: 1px solid #D1D5DB; border-radius: 4px; font-size: 0.8rem;">
+            <label style="display: flex; align-items: center; gap: 5px; font-size: 0.75rem;">
+               <input type="checkbox" class="na-checkbox"> N/A
+            </label>
+          </div>
+        </div>
+        <!-- Add more as needed -->
+      </div>
+    </div>
+
+    <!-- Photo Review Modal -->
+    <div class="modal-overlay" id="photoReviewModalOverlay" style="z-index: 3000;"></div>
+    <div class="modal" id="photoReviewModal" style="z-index: 3001; padding: 0; background: #000; overflow: hidden;">
+       <div style="position: absolute; top: 0; left: 0; width: 100%; padding: 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%); display: flex; justify-content: space-between; align-items: center; z-index: 10;">
+          <button class="icon-btn" id="photoReviewClose" style="color: #fff; background: rgba(255,255,255,0.2);">
+             <span class="material-icons">close</span>
+          </button>
+          <span style="color: #fff; font-weight: 600; font-size: 0.9rem;">Review Foto</span>
+          <div style="width: 40px;"></div> <!-- Spacer -->
+       </div>
+
+       <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; position: relative;">
+          <img id="photoReviewImage" src="" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+          
+          <div id="htmlWatermark" style="display: none;"></div>
+       </div>
+
+       <div style="position: absolute; bottom: 0; left: 0; width: 100%; padding: 30px 20px; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%); display: flex; gap: 15px; z-index: 10;">
+          <button class="btn btn-outline" id="btnRetakePhoto" style="flex: 1; background: rgba(255,255,255,0.1); border: 1px solid #fff; color: #fff; border-radius: 12px; height: 50px;">
+             <span class="material-icons" style="margin-right: 8px;">replay</span>
+             RETAKE
+          </button>
+          <button class="btn btn-primary" id="btnConfirmPhoto" style="flex: 1; background: #6366F1; border: none; color: #fff; border-radius: 12px; height: 50px; font-weight: 700;">
+             OK
+          </button>
+       </div>
+    </div>
+  </div>
+
+  </div>
+
+    <!-- Snackbar -->
+    <div id="snackbar" class="snackbar">
+      <span id="snackbarText">Pesan muncul di sini</span>
+      <button id="snackbarAction">PILIH</button>
+    </div>
+
+    <script src="js/app.js"></script>
+    <script>
+      if ('serviceWorker' in navigator) {
+        window.addEventListener('load', () => {
+          navigator.serviceWorker.register('/sw.js')
+            .then((reg) => console.log('✅ Service worker registered:', reg))
+            .catch((err) => console.log('❌ Service worker failed:', err));
+        });
+      }
+    </script>
+</body>
+</html>

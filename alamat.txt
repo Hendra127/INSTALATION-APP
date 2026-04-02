@@ -1,0 +1,8 @@
+alamat web
+
+http://localhost:3000.
+ 
+di hp
+
+expo go
+http://192.168.20.5:3000

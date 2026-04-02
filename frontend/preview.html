@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Onsite Mobile Preview</title>
+  <style>
+    body {
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      height: 100vh;
+      background: #f0f2f5;
+      font-family: 'Inter', sans-serif;
+    }
+    
+    .phone-container {
+      position: relative;
+      width: 375px; /* Standar iPhone 13/14 mini */
+      height: 812px;
+      background: #000;
+      border-radius: 40px;
+      box-shadow: 0 40px 100px -20px rgba(0,0,0,0.3);
+      padding: 10px;
+      border: 12px solid #222;
+    }
+    
+    .phone-speaker {
+      position: absolute;
+      top: 30px;
+      left: 50%;
+      transform: translateX(-50%);
+      width: 60px;
+      height: 5px;
+      background: #333;
+      border-radius: 10px;
+      z-index: 10;
+    }
+
+    .phone-iframe {
+      width: 100%;
+      height: 100%;
+      border: none;
+      border-radius: 25px;
+      background: #fff;
+    }
+
+    .preview-info {
+        position: absolute;
+        bottom: -50px;
+        left: 50%;
+        transform: translateX(-50%);
+        white-space: nowrap;
+        color: #757575;
+        font-size: 0.85rem;
+    }
+  </style>
+</head>
+<body>
+
+  <div class="phone-container">
+    <div class="phone-speaker"></div>
+    <iframe src="/index.html" class="phone-iframe" title="Onsite Preview"></iframe>
+    <div class="preview-info">📱 Onsite Mobile Preview (375x812)</div>
+  </div>
+
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="description" content="Onsite v3.10.2 - Map View Indonesia">
+  <meta name="theme-color" content="#F5A623">
+  <title>Onsite v3.10.2 - Map View</title>
+
+  <!-- Google Fonts -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+
+  <!-- Material Icons -->
+  <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+
+  <!-- Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" />
+
+  <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/map.css">
+</head>
+<body>
+  <div id="app" class="app-container">
+
+    <!-- Status Bar -->
+    <div class="status-bar" id="statusBar">
+      <div class="status-bar-left">
+        <span class="status-time" id="statusTime">19:04</span>
+      </div>
+      <div class="status-bar-right">
+        <span class="material-icons-outlined status-icon">signal_cellular_alt</span>
+        <span class="material-icons-outlined status-icon">wifi</span>
+        <span class="battery-indicator">80%</span>
+      </div>
+    </div>
+
+    <!-- Header -->
+    <header class="app-header map-header" id="appHeader">
+      <div class="header-top">
+        <button class="icon-btn" id="backBtn" aria-label="Back">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h1 class="app-title" id="appTitle">Map View</h1>
+        <div class="header-actions">
+          <button class="icon-btn" id="myLocationBtn" aria-label="My Location">
+            <span class="material-icons">my_location</span>
+          </button>
+          <button class="icon-btn" id="layerBtn" aria-label="Layers">
+            <span class="material-icons">layers</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Search Bar -->
+    <div class="map-search-container" id="searchContainer">
+      <div class="map-search-bar" id="mapSearchBar">
+        <span class="material-icons search-icon-map">search</span>
+        <input type="text" id="searchInput" placeholder="Cari alamat atau lokasi..." autocomplete="off">
+        <button class="search-clear-btn hidden" id="searchClear">
+          <span class="material-icons">close</span>
+        </button>
+      </div>
+
+      <!-- Search Results Dropdown -->
+      <div class="search-results hidden" id="searchResults">
+        <div class="search-results-list" id="searchResultsList">
+          <!-- Dynamic results -->
+        </div>
+      </div>
+    </div>
+
+    <!-- Map Container -->
+    <div class="map-wrapper" id="mapWrapper">
+      <div id="map"></div>
+
+      <!-- Map Loading -->
+      <div class="map-loading" id="mapLoading">
+        <div class="spinner"></div>
+        <p>Memuat peta...</p>
+      </div>
+    </div>
+
+    <!-- Location Info Card (bottom) -->
+    <div class="location-card hidden" id="locationCard">
+      <div class="location-card-handle" id="locationCardHandle"></div>
+      <div class="location-card-content">
+        <div class="location-card-header">
+          <div class="location-card-icon">
+            <span class="material-icons">location_on</span>
+          </div>
+          <div class="location-card-info">
+            <h3 class="location-card-title" id="locationTitle">Lokasi Terpilih</h3>
+            <p class="location-card-subtitle" id="locationSubtitle">-</p>
+          </div>
+          <button class="icon-btn location-card-close" id="locationCardClose">
+            <span class="material-icons">close</span>
+          </button>
+        </div>
+        <div class="location-card-details">
+          <div class="location-detail-row">
+            <span class="material-icons-outlined">straighten</span>
+            <span class="location-coords" id="locationCoords">-6.2088, 106.8456</span>
+          </div>
+          <div class="location-detail-row">
+            <span class="material-icons-outlined">map</span>
+            <span class="location-address" id="locationAddress">-</span>
+          </div>
+        </div>
+        <div class="location-card-actions">
+          <button class="btn btn-primary btn-sm" id="btnNavigate">
+            <span class="material-icons">directions</span>
+            Navigasi
+          </button>
+          <button class="btn btn-outline btn-sm" id="btnShare">
+            <span class="material-icons">share</span>
+            Bagikan
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Layer Selector Bottom Sheet -->
+    <div class="bottom-sheet-overlay" id="layerOverlay"></div>
+    <div class="bottom-sheet" id="layerSheet">
+      <div class="bottom-sheet-handle"></div>
+      <h3 class="bottom-sheet-title">Tipe Peta</h3>
+      <div class="layer-options">
+        <button class="layer-option active" data-layer="street" id="layerStreet">
+          <div class="layer-preview layer-preview-street"></div>
+          <span>Street</span>
+        </button>
+        <button class="layer-option" data-layer="satellite" id="layerSatellite">
+          <div class="layer-preview layer-preview-satellite"></div>
+          <span>Satellite</span>
+        </button>
+        <button class="layer-option" data-layer="topo" id="layerTopo">
+          <div class="layer-preview layer-preview-topo"></div>
+          <span>Topografi</span>
+        </button>
+        <button class="layer-option" data-layer="dark" id="layerDark">
+          <div class="layer-preview layer-preview-dark"></div>
+          <span>Dark</span>
+        </button>
+      </div>
+    </div>
+
+    <!-- Snackbar -->
+    <div class="snackbar" id="snackbar">
+      <span class="snackbar-text" id="snackbarText"></span>
+      <button class="snackbar-action" id="snackbarAction">OK</button>
+    </div>
+
+  </div>
+
+  <!-- Leaflet JS -->
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js"></script>
+  <script src="js/map.js"></script>
+</body>
+</html>
