@@ -2,7 +2,7 @@
 <html lang="id">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
   <meta name="description" content="Onsite v3.10.2 - Online Service Request Management System">
   <meta name="theme-color" content="#6366F1">
   <meta name="color-scheme" content="light">
@@ -15,9 +15,15 @@
   
   <!-- Material Icons -->
   <link href="https://fonts.googleapis.com/icon?family=Material+Icons|Material+Icons+Outlined" rel="stylesheet">
+
+  <!-- Leaflet Map (OpenStreetMap, no API key needed) -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.css" crossorigin="anonymous" />
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.js" crossorigin="anonymous"></script>
   
   <link rel="stylesheet" href="css/style.css">
   <link rel="manifest" href="manifest.json">
+  <!-- Signature Pad -->
+  <script src="https://cdn.jsdelivr.net/npm/signature_pad@4.1.7/dist/signature_pad.umd.min.js"></script>
 </head>
 <body>
   <div id="app" class="app-container">
@@ -92,17 +98,24 @@
           </button>
 
           <!-- 2. PM -->
-          <button class="dashboard-menu-card" data-menu="tiket" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(245,158,11,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+          <button class="dashboard-menu-card" data-menu="pm" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(245,158,11,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
             <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
             <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">build</span>
             <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">PM</span>
           </button>
 
           <!-- 3. CM -->
-          <button class="dashboard-menu-card" data-menu="logperangkat" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(16,185,129,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+          <button class="dashboard-menu-card" data-menu="cm" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(16,185,129,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
             <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
             <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">construction</span>
             <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">CM</span>
+          </button>
+
+          <!-- 4. Engineering -->
+          <button class="dashboard-menu-card" data-menu="engineering" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); border: none; border-radius: 20px; padding: 28px 18px; text-align: center; cursor: pointer; box-shadow: 0 8px 24px rgba(6,182,212,0.3); transition: all 0.3s cubic-bezier(0.175,0.885,0.32,1.275); position: relative; overflow: hidden;">
+            <div style="position: absolute; top: -15px; right: -15px; width: 70px; height: 70px; background: rgba(255,255,255,0.08); border-radius: 50%;"></div>
+            <span class="material-icons" style="font-size: 36px; color: #fff; margin-bottom: 12px; display: block; filter: drop-shadow(0 3px 6px rgba(0,0,0,0.15));">engineering</span>
+            <span style="font-size: 0.9rem; font-weight: 700; color: #fff; letter-spacing: 0.3px;">Engineering</span>
           </button>
         </div>
 
@@ -197,8 +210,8 @@
       <div class="task-list" id="taskList" style="display: none;"></div>
     </main>
 
-    <!-- Floating Action Button Group -->
-    <div class="fab-group" style="position: absolute; bottom: 20px; right: 20px; display: flex; flex-direction: column-reverse; gap: 12px; align-items: flex-end; z-index: 1000;">
+    <!-- Floating Action Button Group (Lower z-index to stay below modals) -->
+    <div class="fab-group" style="position: fixed; bottom: 20px; right: 20px; display: flex; flex-direction: column-reverse; gap: 12px; align-items: flex-end; z-index: 100;">
       
       <!-- Add Site FAB (Now at the bottom of the stack) -->
       <button class="fab" id="fabAddSite" aria-label="Add Site">
@@ -280,9 +293,420 @@
       </div>
     </div>
 
+    <!-- PM (Preventive Maintenance) Modal -->
+    <div class="modal-overlay" id="pmModalOverlay"></div>
+    <div class="modal" id="pmModal">
+      <div class="modal-header" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%);">
+        <button class="icon-btn" id="pmModalClose" style="color: #fff;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title" style="color: #fff;">Preventive Maintenance</h2>
+      </div>
+      <div class="modal-body">
+        <!-- PM Info Banner -->
+        <div style="background: linear-gradient(135deg, #FFFBEB 0%, #FEF3C7 100%); border: 1px solid #FDE68A; border-radius: 16px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+          <span class="material-icons" style="color: #D97706; font-size: 24px; margin-top: 2px;">info</span>
+          <div>
+            <p style="font-size: 0.85rem; font-weight: 700; color: #92400E; margin: 0 0 4px 0;">Work Order PM</p>
+            <p style="font-size: 0.78rem; color: #A16207; margin: 0; line-height: 1.4;">Isi data Preventive Maintenance untuk pemeliharaan perangkat secara berkala.</p>
+          </div>
+        </div>
+
+        <form id="pmForm" class="site-form">
+          <div class="form-group">
+            <label for="pmSiteId" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">badge</span>SITE ID</label>
+            <input type="text" id="pmSiteId" name="pmSiteId" placeholder="Contoh: S0070441" required>
+          </div>
+          <div class="form-group">
+            <label for="pmLocationName" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">location_on</span>NAMA LOKASI</label>
+            <input type="text" id="pmLocationName" name="pmLocationName" placeholder="Nama lokasi site" required>
+          </div>
+          <div class="form-group">
+            <label for="pmCoordinates" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">my_location</span>TITIK KOORDINAT</label>
+            <input type="text" id="pmCoordinates" name="pmCoordinates" placeholder="-3.641789, 117.191423" required>
+            <small style="font-size: 0.7rem; color: #757575;">Format: [Latitude], [Longitude]</small>
+          </div>
+          <div class="form-group">
+            <label for="pmWoNumber" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">confirmation_number</span>WO NUMBER</label>
+            <input type="text" id="pmWoNumber" name="pmWoNumber" placeholder="Contoh: WO-PM-2026-0001" required>
+          </div>
+          <div class="form-group">
+            <label for="pmType" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">build_circle</span>JENIS PM</label>
+            <select id="pmType" name="pmType" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih jenis PM</option>
+              <option value="PM Rutin">PM Rutin (Bulanan)</option>
+              <option value="PM Quarterly">PM Quarterly (3 Bulan)</option>
+              <option value="PM Semi-Annual">PM Semi-Annual (6 Bulan)</option>
+              <option value="PM Annual">PM Annual (Tahunan)</option>
+              <option value="PM Emergency">PM Emergency</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="pmScheduleDate" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">event</span>TANGGAL JADWAL</label>
+            <input type="date" id="pmScheduleDate" name="pmScheduleDate" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; color: #1e293b;" required>
+          </div>
+          <div class="form-group">
+            <label for="pmTechnician" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">engineering</span>PIC TEKNISI</label>
+            <input type="text" id="pmTechnician" name="pmTechnician" placeholder="Nama teknisi penanggung jawab" required>
+          </div>
+          <div class="form-group">
+            <label for="pmVillage" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">holiday_village</span>DESA</label>
+            <input type="text" id="pmVillage" name="pmVillage" placeholder="Nama desa">
+          </div>
+          <div class="form-group">
+            <label for="pmDistrict" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">map</span>KECAMATAN</label>
+            <input type="text" id="pmDistrict" name="pmDistrict" placeholder="Nama kecamatan">
+          </div>
+          <div class="form-group">
+            <label for="pmRegency" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">location_city</span>KABUPATEN</label>
+            <input type="text" id="pmRegency" name="pmRegency" placeholder="Nama kabupaten">
+          </div>
+          <div class="form-group">
+            <label for="pmProvince" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">public</span>PROVINSI</label>
+            <input type="text" id="pmProvince" name="pmProvince" placeholder="Nama provinsi">
+          </div>
+          <div class="form-group">
+            <label for="pmNotes" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #D97706;">notes</span>CATATAN</label>
+            <textarea id="pmNotes" name="pmNotes" placeholder="Catatan tambahan untuk pekerjaan PM..." rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; resize: vertical; font-family: inherit;"></textarea>
+          </div>
+          <div class="form-actions" style="margin-top: 8px;">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSubmitPM" style="background: linear-gradient(135deg, #f59e0b 0%, #d97706 100%); border: none; font-weight: 700; height: 50px; border-radius: 12px; box-shadow: 0 4px 16px rgba(245,158,11,0.3); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; letter-spacing: 0.5px;">
+              <span class="material-icons" style="font-size: 20px;">send</span>
+              SUBMIT PM
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- CM (Corrective Maintenance) Modal -->
+    <div class="modal-overlay" id="cmModalOverlay"></div>
+    <div class="modal" id="cmModal">
+      <div class="modal-header" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%);">
+        <button class="icon-btn" id="cmModalClose" style="color: #fff;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title" style="color: #fff;">Corrective Maintenance</h2>
+      </div>
+      <div class="modal-body">
+        <!-- CM Info Banner -->
+        <div style="background: linear-gradient(135deg, #ECFDF5 0%, #D1FAE5 100%); border: 1px solid #6EE7B7; border-radius: 16px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+          <span class="material-icons" style="color: #059669; font-size: 24px; margin-top: 2px;">report_problem</span>
+          <div>
+            <p style="font-size: 0.85rem; font-weight: 700; color: #065F46; margin: 0 0 4px 0;">Tiket Gangguan CM</p>
+            <p style="font-size: 0.78rem; color: #047857; margin: 0; line-height: 1.4;">Isi data Corrective Maintenance untuk perbaikan gangguan perangkat di lapangan.</p>
+          </div>
+        </div>
+
+        <form id="cmForm" class="site-form">
+          <div class="form-group">
+            <label for="cmSiteId" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">badge</span>SITE ID</label>
+            <input type="text" id="cmSiteId" name="cmSiteId" placeholder="Contoh: S0070441" required>
+          </div>
+          <div class="form-group">
+            <label for="cmLocationName" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">location_on</span>NAMA LOKASI</label>
+            <input type="text" id="cmLocationName" name="cmLocationName" placeholder="Nama lokasi site" required>
+          </div>
+          <div class="form-group">
+            <label for="cmCoordinates" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">my_location</span>TITIK KOORDINAT</label>
+            <input type="text" id="cmCoordinates" name="cmCoordinates" placeholder="-3.641789, 117.191423" required>
+            <small style="font-size: 0.7rem; color: #757575;">Format: [Latitude], [Longitude]</small>
+          </div>
+          <div class="form-group">
+            <label for="cmTicketNumber" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">confirmation_number</span>NOMOR TIKET</label>
+            <input type="text" id="cmTicketNumber" name="cmTicketNumber" placeholder="Contoh: TT-CM-2026-0001" required>
+          </div>
+          <div class="form-group">
+            <label for="cmType" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">error_outline</span>JENIS GANGGUAN</label>
+            <select id="cmType" name="cmType" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih jenis gangguan</option>
+              <option value="Link Down">Link Down</option>
+              <option value="Degradasi Sinyal">Degradasi Sinyal</option>
+              <option value="Perangkat Rusak">Perangkat Rusak</option>
+              <option value="Power Failure">Power Failure</option>
+              <option value="Interference">Interference</option>
+              <option value="Kabel Putus">Kabel Putus</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cmPriority" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">priority_high</span>PRIORITAS</label>
+            <select id="cmPriority" name="cmPriority" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih prioritas</option>
+              <option value="high">High - Urgent</option>
+              <option value="medium">Medium - Normal</option>
+              <option value="low">Low - Minor</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="cmReportDate" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">event</span>TANGGAL LAPORAN</label>
+            <input type="date" id="cmReportDate" name="cmReportDate" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; color: #1e293b;" required>
+          </div>
+          <div class="form-group">
+            <label for="cmTechnician" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">engineering</span>PIC TEKNISI</label>
+            <input type="text" id="cmTechnician" name="cmTechnician" placeholder="Nama teknisi penanggung jawab" required>
+          </div>
+          <div class="form-group">
+            <label for="cmVillage" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">holiday_village</span>DESA</label>
+            <input type="text" id="cmVillage" name="cmVillage" placeholder="Nama desa">
+          </div>
+          <div class="form-group">
+            <label for="cmDistrict" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">map</span>KECAMATAN</label>
+            <input type="text" id="cmDistrict" name="cmDistrict" placeholder="Nama kecamatan">
+          </div>
+          <div class="form-group">
+            <label for="cmRegency" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">location_city</span>KABUPATEN</label>
+            <input type="text" id="cmRegency" name="cmRegency" placeholder="Nama kabupaten">
+          </div>
+          <div class="form-group">
+            <label for="cmProvince" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">public</span>PROVINSI</label>
+            <input type="text" id="cmProvince" name="cmProvince" placeholder="Nama provinsi">
+          </div>
+          <div class="form-group">
+            <label for="cmDescription" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #059669;">description</span>DESKRIPSI GANGGUAN</label>
+            <textarea id="cmDescription" name="cmDescription" placeholder="Jelaskan detail gangguan yang terjadi..." rows="3" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; resize: vertical; font-family: inherit;" required></textarea>
+          </div>
+          <div class="form-actions" style="margin-top: 8px;">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSubmitCM" style="background: linear-gradient(135deg, #10b981 0%, #059669 100%); border: none; font-weight: 700; height: 50px; border-radius: 12px; box-shadow: 0 4px 16px rgba(16,185,129,0.3); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; letter-spacing: 0.5px;">
+              <span class="material-icons" style="font-size: 20px;">send</span>
+              SUBMIT CM
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Engineering Modal -->
+    <div class="modal-overlay" id="engModalOverlay"></div>
+    <div class="modal" id="engModal">
+      <div class="modal-header" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%);">
+        <button class="icon-btn" id="engModalClose" style="color: #fff;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title" style="color: #fff; flex: 1;">Engineering Report</h2>
+        <button class="icon-btn" id="btnViewEngHistory" title="Riwayat Laporan" style="color: #fff; background: rgba(255,255,255,0.15); border-radius: 8px; width: 36px; height: 36px;">
+          <span class="material-icons" style="font-size: 20px;">history_edu</span>
+        </button>
+      </div>
+      <div class="modal-body">
+        <!-- Eng Info Banner -->
+        <div style="background: linear-gradient(135deg, #ECFEFF 0%, #CFFAFE 100%); border: 1px solid #67E8F9; border-radius: 16px; padding: 18px 20px; margin-bottom: 24px; display: flex; align-items: flex-start; gap: 12px;">
+          <span class="material-icons" style="color: #0891B2; font-size: 24px; margin-top: 2px;">assignment</span>
+          <div>
+            <p style="font-size: 0.85rem; font-weight: 700; color: #155E75; margin: 0 0 4px 0;">Laporan Harian Engineer</p>
+            <p style="font-size: 0.78rem; color: #0E7490; margin: 0; line-height: 1.4;">Isi laporan pekerjaan harian engineer di lapangan. Sertakan foto, dokumen, dan timestamp aktivitas.</p>
+          </div>
+        </div>
+
+        <form id="engForm" class="site-form">
+          <!-- Data Site -->
+          <div class="form-group">
+            <label for="engLocationName" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">location_on</span>NAMA LOKASI</label>
+            <input type="text" id="engLocationName" name="engLocationName" placeholder="Nama lokasi pekerjaan" required>
+          </div>
+
+          <!-- Job Location with Embedded Map -->
+          <div class="form-group">
+            <label style="display: flex; align-items: center; gap: 6px;">
+              <span class="material-icons" style="font-size: 16px; color: #0891B2;">map</span>JOB LOCATION
+            </label>
+
+            <div style="background: #f0fdfa; border: 1px solid #67e8f9; border-radius: 12px; padding: 12px; margin-top: 6px;">
+
+              <!-- Search bar + GPS button -->
+              <div style="display: flex; gap: 8px; margin-bottom: 10px;">
+                <div style="flex: 1; position: relative;">
+                  <span class="material-icons" style="position: absolute; left: 9px; top: 50%; transform: translateY(-50%); color: #64748b; font-size: 18px; pointer-events: none;">search</span>
+                  <input type="text" id="engLocationSearch"
+                    placeholder="Ketik nama lokasi untuk mencari..."
+                    autocomplete="off"
+                    style="width: 100%; padding: 10px 10px 10px 34px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.85rem; font-family: inherit;">
+                </div>
+                <button type="button" id="btnGetEngLocation" title="Gunakan lokasi GPS saya"
+                  style="background: #0891B2; color: white; border: none; padding: 0 12px; border-radius: 8px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-size: 0.78rem; font-weight: 600; white-space: nowrap; transition: background 0.2s;">
+                  <span class="material-icons" style="font-size: 18px;">my_location</span>
+                  GPS
+                </button>
+              </div>
+
+              <!-- Status chip -->
+              <div id="engLocationStatus" style="display: none; align-items: center; gap: 6px; padding: 6px 10px; border-radius: 6px; font-size: 0.75rem; font-weight: 600; margin-bottom: 10px;"></div>
+
+              <!-- Embedded map -->
+              <div id="engMapWrapper" style="border-radius: 12px; overflow: hidden; border: 2px solid #67e8f9; position: relative; margin-top: 10px; background: #f8fafc;">
+                <!-- Map Container -->
+                <div id="engMapContainer" style="height: 250px; width: 100%; z-index: 1;"></div>
+                
+                <!-- Active Indicator (Hidden by default) -->
+                <div id="engMapActiveIcon" style="position: absolute; top: 10px; right: 10px; z-index: 450; display: none; opacity: 0; transition: opacity 0.3s ease;">
+                  <span class="material-icons" style="color: #10B981; background: white; border-radius: 50%; box-shadow: 0 2px 8px rgba(0,0,0,0.25); font-size: 20px; padding: 2px;">check_circle</span>
+                </div>
+
+                <!-- Initial Hint -->
+                <div id="engMapHint" style="position: absolute; bottom: 8px; left: 0; right: 0; text-align: center; z-index: 400; pointer-events: none;">
+                  <span style="background: rgba(0,0,0,0.65); color: #fff; font-size: 0.7rem; padding: 4px 10px; border-radius: 6px; font-weight: 600; box-shadow: 0 2px 4px rgba(0,0,0,0.2);">Tap peta untuk geser titik</span>
+                </div>
+              </div>
+
+              <!-- Coordinates output (hidden input for form) -->
+              <input type="hidden" id="engCoordinates" name="engCoordinates">
+              <div id="engCoordsDisplay" style="display: none; margin-top: 8px; background: #e0f7fa; border-radius: 6px; padding: 6px 10px; font-size: 0.75rem; color: #0e7490; font-family: monospace;"></div>
+
+              <!-- Manual address -->
+              <div style="margin-top: 10px;">
+                <label for="engAddress" style="font-size: 0.75rem; color: #64748b; font-weight: 600; text-transform: uppercase; margin-bottom: 4px; display: block;">Alamat Manual (Optional)</label>
+                <textarea id="engAddress" name="engAddress" placeholder="Tuliskan alamat atau catatan lokasi tambahan..." rows="2"
+                  style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.85rem; resize: vertical; font-family: inherit;"></textarea>
+              </div>
+            </div>
+          </div>
+
+          <!-- Data Engineer -->
+          <div class="form-group">
+            <label for="engEngineerName" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">person</span>NAMA ENGINEER</label>
+            <input type="text" id="engEngineerName" name="engEngineerName" placeholder="Nama lengkap engineer" required>
+          </div>
+          <div class="form-group">
+            <label for="engTeam" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">groups</span>TIM / SHIFT</label>
+            <select id="engTeam" name="engTeam" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih tim</option>
+              <option value="Tim A">Tim A - Pagi</option>
+              <option value="Tim B">Tim B - Siang</option>
+              <option value="Tim C">Tim C - Malam</option>
+              <option value="Standby">Standby / On-Call</option>
+            </select>
+          </div>
+
+          <!-- Timestamp -->
+          <div class="form-group">
+            <label for="engDate" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">calendar_today</span>TANGGAL LAPORAN</label>
+            <input type="date" id="engDate" name="engDate" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; color: #1e293b;" required>
+          </div>
+          <div class="form-group">
+            <label for="engTimeStart" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">schedule</span>JAM MULAI</label>
+            <input type="time" id="engTimeStart" name="engTimeStart" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; color: #1e293b;" required>
+          </div>
+          <div class="form-group">
+            <label for="engTimeEnd" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">schedule</span>JAM SELESAI</label>
+            <input type="time" id="engTimeEnd" name="engTimeEnd" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; color: #1e293b;">
+          </div>
+
+          <!-- Aktivitas -->
+          <div class="form-group">
+            <label for="engActivityType" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">category</span>JENIS AKTIVITAS</label>
+            <select id="engActivityType" name="engActivityType" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih jenis aktivitas</option>
+              <option value="Instalasi">Instalasi Perangkat</option>
+              <option value="Maintenance">Maintenance Rutin</option>
+              <option value="Troubleshooting">Troubleshooting</option>
+              <option value="Survey">Survey Lokasi</option>
+              <option value="Decommission">Decommission</option>
+              <option value="Upgrade">Upgrade Perangkat</option>
+              <option value="Patrol">Patrol / Inspeksi</option>
+              <option value="Lainnya">Lainnya</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="engDescription" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">description</span>DESKRIPSI PEKERJAAN</label>
+            <textarea id="engDescription" name="engDescription" placeholder="Jelaskan detail pekerjaan yang dilakukan di lapangan..." rows="4" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; resize: vertical; font-family: inherit;" required></textarea>
+          </div>
+
+
+
+          <!-- Foto Dokumentasi -->
+          <div class="form-group">
+            <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 6px;">
+              <label style="display: flex; align-items: center; gap: 6px; margin: 0;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">photo_camera</span>FOTO DOKUMENTASI</label>
+              <button type="button" id="btnAddEngPhoto" style="background: #0891B2; color: #fff; border: none; border-radius: 4px; padding: 4px 10px; font-size: 10px; cursor: pointer; display: flex; align-items: center; gap: 4px; font-weight: 700; text-transform: uppercase;">
+                <span class="material-icons" style="font-size: 14px;">add_circle</span> TAMBAH FOTO
+              </button>
+            </div>
+            <div id="engPhotoList" style="display: flex; flex-direction: column; gap: 10px; margin-top: 6px;">
+              <div class="eng-photo-row" style="display: grid; grid-template-columns: 1fr 1fr; gap: 10px;">
+                <div class="photo-upload-btn" data-label="Sebelum" style="background: #f0fdfa; border: 2px dashed #67e8f9; border-radius: 12px; padding: 24px 8px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
+                  <span class="material-icons" style="font-size: 28px; color: #0891B2; display: block; margin-bottom: 4px;">add_a_photo</span>
+                  <span style="font-size: 0.7rem; color: #0891B2; font-weight: 600;">Foto Sebelum</span>
+                </div>
+                <div class="photo-upload-btn" data-label="Sesudah" style="background: #f0fdfa; border: 2px dashed #67e8f9; border-radius: 12px; padding: 24px 8px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
+                  <span class="material-icons" style="font-size: 28px; color: #0891B2; display: block; margin-bottom: 4px;">add_a_photo</span>
+                  <span style="font-size: 0.7rem; color: #0891B2; font-weight: 600;">Foto Sesudah</span>
+                </div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Status & Catatan -->
+          <div class="form-group">
+            <label for="engStatus" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">flag</span>STATUS PEKERJAAN</label>
+            <select id="engStatus" name="engStatus" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; background: #fff; color: #1e293b; appearance: auto; cursor: pointer;" required>
+              <option value="" disabled selected>Pilih status</option>
+              <option value="Selesai">✅ Selesai</option>
+              <option value="Dalam Proses">🔄 Dalam Proses</option>
+              <option value="Pending">⏳ Pending / Menunggu</option>
+              <option value="Terkendala">⚠️ Terkendala</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label for="engNotes" style="display: flex; align-items: center; gap: 6px;"><span class="material-icons" style="font-size: 16px; color: #0891B2;">notes</span>CATATAN TAMBAHAN</label>
+            <textarea id="engNotes" name="engNotes" placeholder="Catatan, kendala, atau rekomendasi..." rows="2" style="width: 100%; padding: 10px 12px; border: 1px solid #D1D5DB; border-radius: 8px; font-size: 0.9rem; resize: vertical; font-family: inherit;"></textarea>
+          </div>
+
+          <!-- Timestamp Auto -->
+          <div style="background: #f0fdfa; border: 1px solid #99f6e4; border-radius: 12px; padding: 14px 16px; margin-bottom: 16px; display: flex; align-items: center; gap: 10px;">
+            <span class="material-icons" style="color: #0891B2; font-size: 20px;">access_time</span>
+            <div>
+              <p style="font-size: 0.75rem; color: #0E7490; margin: 0; font-weight: 600;">TIMESTAMP LAPORAN</p>
+              <p id="engTimestamp" style="font-size: 0.82rem; color: #155E75; margin: 2px 0 0 0; font-weight: 500;">-</p>
+            </div>
+          </div>
+
+          <div class="form-actions" style="margin-top: 8px;">
+            <button type="submit" class="btn btn-primary btn-block" id="btnSubmitEng" style="background: linear-gradient(135deg, #06b6d4 0%, #0891b2 100%); border: none; font-weight: 700; height: 50px; border-radius: 12px; box-shadow: 0 4px 16px rgba(6,182,212,0.3); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem; letter-spacing: 0.5px;">
+              <span class="material-icons" style="font-size: 20px;">send</span>
+              SUBMIT LAPORAN
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+
+    <!-- Engineering History Modal (Tabel Baru) -->
+    <div class="modal-overlay" id="engHistoryOverlay" style="z-index: 2100;"></div>
+    <div class="modal" id="engHistoryModal" style="width: 100%; height: 100%; z-index: 2101;">
+      <div class="modal-header" style="background: #155e75;">
+        <button class="icon-btn" id="engHistoryClose" style="color: #fff;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title" style="color: #fff;">Database Laporan Engineering</h2>
+      </div>
+      <div class="modal-body" style="padding: 0; background: #fff;">
+        <div style="overflow-x: auto; -webkit-overflow-scrolling: touch;">
+          <table id="engHistoryTable" style="width: 100%; border-collapse: collapse; font-size: 0.8rem; min-width: 800px;">
+            <thead style="background: #f1f5f9; position: sticky; top: 0; z-index: 10;">
+              <tr>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">TANGGAL</th>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">LOKASI</th>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">ENGINEER</th>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">AKTIVITAS</th>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">JAM</th>
+                <th style="padding: 12px 8px; text-align: left; border-bottom: 2px solid #e2e8f0; color: #475569;">STATUS</th>
+              </tr>
+            </thead>
+            <tbody id="engHistoryBody">
+              <!-- Baris data akan diisi via JS -->
+            </tbody>
+          </table>
+        </div>
+        <div id="engHistoryEmpty" style="display: none; flex-direction: column; align-items: center; justify-content: center; padding: 60px 20px;">
+           <span class="material-icons" style="font-size: 48px; color: #cbd5e1; margin-bottom: 12px;">inventory_2</span>
+           <p style="color: #64748b; font-weight: 500;">Belum ada data laporan engineering.</p>
+        </div>
+      </div>
+    </div>
+
     <!-- Settings Modal -->
     <div class="modal-overlay" id="settingsModalOverlay" style="z-index: 2100;"></div>
-    <div class="modal" id="settingsModal" style="z-index: 2101;">
+    <div class="modal" id="settingsModal" style="width: 100%; height: 100%; z-index: 2101;">
       <div class="modal-header">
         <button class="icon-btn" id="settingsModalClose">
           <span class="material-icons">arrow_back</span>
@@ -862,33 +1286,171 @@
     <!-- Photo Review Modal -->
     <div class="modal-overlay" id="photoReviewModalOverlay" style="z-index: 3000;"></div>
     <div class="modal" id="photoReviewModal" style="z-index: 3001; padding: 0; background: #000; overflow: hidden;">
-       <div style="position: absolute; top: 0; left: 0; width: 100%; padding: 20px; background: linear-gradient(to bottom, rgba(0,0,0,0.7) 0%, transparent 100%); display: flex; justify-content: space-between; align-items: center; z-index: 10;">
-          <button class="icon-btn" id="photoReviewClose" style="color: #fff; background: rgba(255,255,255,0.2);">
-             <span class="material-icons">close</span>
-          </button>
-          <span style="color: #fff; font-weight: 600; font-size: 0.9rem;">Review Foto</span>
-          <div style="width: 40px;"></div> <!-- Spacer -->
-       </div>
 
-       <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; position: relative;">
-          <img id="photoReviewImage" src="" style="max-width: 100%; max-height: 100%; object-fit: contain;">
-          
-          <div id="htmlWatermark" style="display: none;"></div>
-       </div>
+      <!-- TOP BAR: always-visible, safe-area aware close button -->
+      <div style="
+        position: absolute; top: 0; left: 0; right: 0;
+        padding: env(safe-area-inset-top, 12px) 16px 0;
+        background: linear-gradient(to bottom, rgba(0,0,0,0.85) 0%, rgba(0,0,0,0.4) 70%, transparent 100%);
+        display: flex; justify-content: space-between; align-items: center;
+        z-index: 20; min-height: 68px; box-sizing: border-box;">
 
-       <div style="position: absolute; bottom: 0; left: 0; width: 100%; padding: 30px 20px; background: linear-gradient(to top, rgba(0,0,0,0.8) 0%, transparent 100%); display: flex; gap: 15px; z-index: 10;">
-          <button class="btn btn-outline" id="btnRetakePhoto" style="flex: 1; background: rgba(255,255,255,0.1); border: 1px solid #fff; color: #fff; border-radius: 12px; height: 50px;">
-             <span class="material-icons" style="margin-right: 8px;">replay</span>
-             RETAKE
-          </button>
-          <button class="btn btn-primary" id="btnConfirmPhoto" style="flex: 1; background: #6366F1; border: none; color: #fff; border-radius: 12px; height: 50px; font-weight: 700;">
-             OK
-          </button>
-       </div>
+        <!-- CLOSE button — large, always visible -->
+        <button id="photoReviewClose" style="
+          width: 52px; height: 52px; border-radius: 50%;
+          background: rgba(255,255,255,0.25); border: 2px solid rgba(255,255,255,0.6);
+          color: #fff; cursor: pointer; display: flex; align-items: center; justify-content: center;
+          backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px);
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;">
+          <span class="material-icons" style="font-size: 26px; line-height: 1;">arrow_back</span>
+        </button>
+
+        <span style="color: #fff; font-weight: 700; font-size: 1rem; letter-spacing: 0.3px; text-shadow: 0 1px 4px rgba(0,0,0,0.8);">Review Foto</span>
+
+        <div style="width: 52px;"></div> <!-- Spacer for centering title -->
+      </div>
+
+      <!-- IMAGE AREA -->
+      <div style="width: 100%; height: 100%; display: flex; align-items: center; justify-content: center; background: #000; position: relative;">
+        <img id="photoReviewImage" src="" style="max-width: 100%; max-height: 100%; object-fit: contain;">
+        <div id="htmlWatermark" style="display: none;"></div>
+      </div>
+
+      <!-- BOTTOM ACTION BAR: safe-area aware -->
+      <div style="
+        position: absolute; bottom: 0; left: 0; right: 0;
+        padding: 20px 20px env(safe-area-inset-bottom, 20px);
+        background: linear-gradient(to top, rgba(0,0,0,0.9) 0%, rgba(0,0,0,0.5) 70%, transparent 100%);
+        display: flex; gap: 15px; z-index: 20;">
+
+        <button class="btn btn-outline" id="btnRetakePhoto" style="
+          flex: 1; background: rgba(255,255,255,0.15); border: 2px solid rgba(255,255,255,0.8);
+          color: #fff; border-radius: 14px; height: 54px; font-weight: 700; font-size: 0.95rem;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;">
+          <span class="material-icons" style="margin-right: 6px; font-size: 20px; vertical-align: middle;">replay</span>
+          RETAKE
+        </button>
+
+        <button class="btn btn-primary" id="btnConfirmPhoto" style="
+          flex: 1; background: #6366F1; border: none;
+          color: #fff; border-radius: 14px; height: 54px; font-weight: 700; font-size: 0.95rem;
+          -webkit-tap-highlight-color: transparent; touch-action: manipulation;">
+          ✓ GUNAKAN FOTO
+        </button>
+      </div>
     </div>
   </div>
 
   </div>
+
+    <!-- Engineering BA (Berita Acara) Modal -->
+    <div class="modal-overlay" id="engBAModalOverlay" style="z-index: 2500;"></div>
+    <div class="modal" id="engBAModal" style="width: 100%; height: 100%; z-index: 2501;">
+      <div class="modal-header" style="background: #1e293b;">
+        <button class="icon-btn" id="engBAClose" style="color: #fff;">
+          <span class="material-icons">arrow_back</span>
+        </button>
+        <h2 class="modal-title" style="color: #fff;">Berita Acara Maintenance</h2>
+      </div>
+      <div class="modal-body" style="padding: 20px; background: #fff; overflow-y: auto;">
+        <div id="baReportContent" style="background: #fff; border: 1px solid #e2e8f0; padding: 25px; border-radius: 8px; color: #1e293b; font-size: 0.85rem; line-height: 1.6;">
+          <div style="text-align: center; margin-bottom: 20px; border-bottom: 2px solid #1e293b; padding-bottom: 10px;">
+            <h3 style="font-size: 1.2rem; font-weight: 800; margin: 0; color: #1e293b;">BERITA ACARA HASIL MAINTENANCE</h3>
+            <p style="font-size: 0.75rem; margin: 5px 0 0 0; color: #64748b; font-weight: 600;" id="baReportId">ID: ENG-20260405</p>
+          </div>
+
+          <!-- Basic Info -->
+          <div style="margin-bottom: 20px;">
+            <table style="width: 100%; border-collapse: collapse;">
+              <tr>
+                <td style="width: 130px; font-weight: 700; padding: 4px 0;">1. Nama Teknisi</td>
+                <td style="padding: 4px 5px;">: <span id="baTechnician">--</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 700; padding: 4px 0;">2. Lokasi</td>
+                <td style="padding: 4px 5px;">: <span id="baLocation">--</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 700; padding: 4px 0;">3. Jenis Pekerjaan</td>
+                <td style="padding: 4px 5px;">: <span id="baActivity">--</span></td>
+              </tr>
+              <tr>
+                <td style="font-weight: 700; padding: 4px 0;">4. Status Pekerjaan</td>
+                <td style="padding: 4px 5px;">: <span id="baStatus">--</span></td>
+              </tr>
+            </table>
+          </div>
+
+          <!-- Description -->
+          <div style="margin-bottom: 20px;">
+             <p style="font-weight: 700; margin-bottom: 6px;">Detail Pekerjaan:</p>
+             <div id="baDescription" style="background: #f8fafc; padding: 10px; border-radius: 6px; border: 1px solid #e2e8f0; min-height: 50px; font-size: 0.8rem;">--</div>
+          </div>
+
+          <!-- Photos -->
+          <div style="margin-bottom: 25px;">
+             <p style="font-weight: 700; margin-bottom: 10px;">5. Dokumentasi Foto (Timestamped):</p>
+             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 15px;">
+               <div>
+                 <p style="font-size: 0.7rem; font-weight: 700; color: #64748b; margin-bottom: 6px; text-align: center;">FOTO SEBELUM</p>
+                 <div id="baPhotoBeforeContainer" style="width: 100%; aspect-ratio: 4/3; background: #f1f5f9; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0;">
+                    <span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>
+                 </div>
+               </div>
+               <div>
+                 <p style="font-size: 0.7rem; font-weight: 700; color: #64748b; margin-bottom: 6px; text-align: center;">FOTO SESUDAH</p>
+                 <div id="baPhotoAfterContainer" style="width: 100%; aspect-ratio: 4/3; background: #f1f5f9; border-radius: 6px; overflow: hidden; display: flex; align-items: center; justify-content: center; border: 1px solid #e2e8f0;">
+                    <span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>
+                 </div>
+               </div>
+             </div>
+          </div>
+
+          <!-- Date & Location like official letter -->
+          <div style="margin-top: 40px; text-align: right; margin-bottom: 10px;">
+            <p style="font-weight: 600; font-size: 0.85rem;" id="baFullDateLocation">Jakarta, 05 Apr 2026</p>
+          </div>
+
+          <!-- Signatures side by side -->
+          <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 30px; margin-top: 20px;">
+            <div style="text-align: center;">
+              <p style="font-weight: 700; margin-bottom: 5px; font-size: 0.8rem;">Dibuat oleh,</p>
+              <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">Teknisi Lapangan</p>
+              <div style="position: relative; background: #fff; border-bottom: 1px solid #e2e8f0; width: 100%; height: 120px; overflow: hidden; margin-bottom: 10px;">
+                <canvas id="sigTechnician" width="250" height="120" style="width: 100%; height: 100%; touch-action: none; background: transparent;"></canvas>
+                <button type="button" id="btnClearSigTech" style="position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.1); color: #64748b; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px 6px; font-size: 0.6rem; cursor: pointer; transition: all 0.2s;">Hapus</button>
+              </div>
+              <div style="margin-top: 5px;">
+                <span id="baTechnicianPrintName" style="font-weight: 800; font-size: 0.85rem; text-decoration: underline; min-width: 120px; display: inline-block;">NAMA TEKNISI</span>
+              </div>
+            </div>
+
+            <div style="text-align: center;">
+              <p style="font-weight: 700; margin-bottom: 5px; font-size: 0.8rem;">Diketahui oleh,</p>
+              <p style="font-size: 0.75rem; color: #64748b; margin-bottom: 10px;">P.I.C Lokasi</p>
+              <div style="position: relative; background: #fff; border-bottom: 1px solid #e2e8f0; width: 100%; height: 120px; overflow: hidden; margin-bottom: 10px;">
+                <canvas id="sigPIC" width="250" height="120" style="width: 100%; height: 100%; touch-action: none; background: transparent;"></canvas>
+                <button type="button" id="btnClearSigPIC" style="position: absolute; bottom: 5px; right: 5px; background: rgba(0,0,0,0.1); color: #64748b; border: 1px solid #e2e8f0; border-radius: 4px; padding: 2px 6px; font-size: 0.6rem; cursor: pointer; transition: all 0.2s;">Hapus</button>
+              </div>
+              <div style="margin-top: 5px;">
+                <input type="text" id="baPICPrintName" placeholder="( .................... )" style="width: 140px; border: none; border-bottom: 1px dashed #333; text-align: center; font-weight: 800; font-size: 0.85rem; background: transparent; outline: none; padding: 2px 0; color: #1e293b;">
+              </div>
+            </div>
+          </div>
+
+          <div style="margin-top: 40px; text-align: center; border-top: 1px solid #e2e8f0; padding-top: 15px;">
+            <p style="font-size: 0.7rem; color: #94a3b8; font-style: italic;">Dokumen ini digenerate secara otomatis melalui Sistem ONSITE pada <span id="baGeneratedTime">--</span></p>
+          </div>
+        </div>
+
+        <div style="padding: 20px 0;">
+          <button type="button" onclick="if(window.submitEngineeringBA) window.submitEngineeringBA();" class="btn btn-primary btn-block" id="btnFinalSubmitBA" style="position: relative; z-index: 10050; pointer-events: auto; cursor: pointer; background: linear-gradient(135deg, #1e293b 0%, #334155 100%); border: none; font-weight: 700; height: 50px; border-radius: 12px; box-shadow: 0 4px 16px rgba(0,0,0,0.2); display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 1rem;">
+            <span class="material-icons">verified_user</span>
+            SIMPAN BERITA ACARA
+          </button>
+        </div>
+      </div>
+    </div>
 
     <!-- Snackbar -->
     <div id="snackbar" class="snackbar">

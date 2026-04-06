@@ -28,7 +28,10 @@
     currentLocation: { lat: -6.200000, lng: 106.816666 }, // Default Jakarta
     cache: {}, // In-memory cache for faster tab switching
     persistentTasks: JSON.parse(localStorage.getItem('onsite_persistent_tasks') || '[]'),
-    persistentCounts: JSON.parse(localStorage.getItem('onsite_persistent_counts') || '{"progress":0,"approval":0,"all":0}')
+    persistentCounts: JSON.parse(localStorage.getItem('onsite_persistent_counts') || '{"progress":0,"approval":0,"all":0}'),
+    currentModule: 'datasite', // 'datasite' or 'pm'
+    sigPadTech: null,
+    sigPadPIC: null
   };
 
   // ============================================
@@ -88,6 +91,31 @@
       if (!res.ok) throw new Error('Failed to delete task');
       return res.json();
     },
+
+    async createEngineeringReport(data) {
+      const res = await fetch(`${this.baseUrl}/engineering-reports`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(data),
+      });
+      if (!res.ok) {
+        const errData = await res.json().catch(() => ({}));
+        throw new Error(errData.message || 'Failed to save engineering report to database');
+      }
+      return res.json();
+    },
+
+    async getEngineeringReports() {
+      const res = await fetch(`${this.baseUrl}/engineering-reports`);
+      if (!res.ok) throw new Error('Failed to fetch engineering reports');
+      return res.json();
+    },
+
+    async getEngineeringReport(id) {
+      const res = await fetch(`${this.baseUrl}/engineering-reports/${id}`);
+      if (!res.ok) throw new Error('Failed to fetch engineering report');
+      return res.json();
+    }
   };
 
   // ============================================
@@ -244,8 +272,53 @@
     snackbar: $('#snackbar'),
     snackbarText: $('#snackbarText'),
     snackbarAction: $('#snackbarAction'),
-  };
 
+    // PM Modal
+    pmModal: $('#pmModal'),
+    pmModalOverlay: $('#pmModalOverlay'),
+    pmModalClose: $('#pmModalClose'),
+    pmForm: $('#pmForm'),
+
+    // CM Modal
+    cmModal: $('#cmModal'),
+    cmModalOverlay: $('#cmModalOverlay'),
+    cmModalClose: $('#cmModalClose'),
+    cmForm: $('#cmForm'),
+
+    // Engineering
+    engModal: $('#engModal'),
+    engModalOverlay: $('#engModalOverlay'),
+    engModalClose: $('#engModalClose'),
+    engForm: $('#engForm'),
+    btnViewEngHistory: $('#btnViewEngHistory'),
+    engHistoryModal: $('#engHistoryModal'),
+    engHistoryOverlay: $('#engHistoryOverlay'),
+    engHistoryClose: $('#engHistoryClose'),
+    engHistoryBody: $('#engHistoryBody'),
+    engHistoryEmpty: $('#engHistoryEmpty'),
+
+    // Engineering BA (Berita Acara)
+    engBAModal: $('#engBAModal'),
+    engBAModalOverlay: $('#engBAModalOverlay'),
+    engBAClose: $('#engBAClose'),
+    baReportId: $('#baReportId'),
+    baTechnician: $('#baTechnician'),
+    baLocation: $('#baLocation'),
+    baActivity: $('#baActivity'),
+    baStatus: $('#baStatus'),
+    baDescription: $('#baDescription'),
+    baPhotoBeforeContainer: $('#baPhotoBeforeContainer'),
+    baPhotoAfterContainer: $('#baPhotoAfterContainer'),
+    baGeneratedTime: $('#baGeneratedTime'),
+    baFullDateLocation: $('#baFullDateLocation'),
+    baTechnicianPrintName: $('#baTechnicianPrintName'),
+    baPICPrintName: $('#baPICPrintName'),
+    sigTechnician: $('#sigTechnician'),
+    sigPIC: $('#sigPIC'),
+    btnClearSigTech: $('#btnClearSigTech'),
+    btnClearSigPIC: $('#btnClearSigPIC'),
+    btnFinalSubmitBA: $('#btnFinalSubmitBA'),
+  };
   // ============================================
   // Time Update
   // ============================================
@@ -265,7 +338,7 @@
         try {
           const battery = await navigator.getBattery();
           const updateBat = () => {
-             DOM.statusBattery.textContent = Math.round(battery.level * 100) + '%';
+            DOM.statusBattery.textContent = Math.round(battery.level * 100) + '%';
           };
           updateBat();
           battery.addEventListener('levelchange', updateBat);
@@ -282,19 +355,19 @@
     const updateNet = () => {
       const isOnline = navigator.onLine;
       const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
-      
+
       // If we are OFFLINE, hide the icons. If ONLINE, show based on type where possible.
       if (DOM.statusNetwork) {
         // iOS Safari doesn't support conn.type, so we show wifi if online
         const isWifi = (conn && (conn.type === 'wifi' || conn.effectiveType === '4g')) || isOnline;
         DOM.statusNetwork.style.display = (isOnline && isWifi) ? 'inline-block' : 'none';
       }
-      
+
       if (DOM.statusCellular) {
         DOM.statusCellular.style.display = isOnline ? 'inline-block' : 'none';
       }
     };
-    
+
     updateNet();
     window.addEventListener('online', updateNet);
     window.addEventListener('offline', updateNet);
@@ -451,7 +524,7 @@
     localStorage.setItem('onsite_theme', theme);
     const landing = document.getElementById('landingScreen');
     const navbar = document.getElementById('dashboardNavbar');
-    
+
     // Toggle global dark class
     if (theme === 'dark') {
       document.body.classList.add('dark-theme');
@@ -462,7 +535,7 @@
       if (landing) landing.style.background = 'linear-gradient(135deg, #4f46e5 0%, #312e81 100%)';
       if (navbar) navbar.style.background = 'linear-gradient(135deg, #1e293b 0%, #0f172a 60%, rgba(56,189,248,0.15) 100%)';
     }
-    
+
     updateThemeChips();
     showSnackbar(`Mode ${theme === 'dark' ? 'Gelap' : 'Terang'} diaktifkan.`);
   }
@@ -587,7 +660,6 @@
                 const parts = [village, district, stateProv].filter(p => p !== '');
                 state.currentLocation.address = parts.join(', ');
               } else if (data && data.display_name) {
-                // Jika tidak ada detail struktur address, ambil versi pendeknya
                 state.currentLocation.address = data.display_name.split(',').slice(0, 3).join(',');
               }
             }
@@ -602,7 +674,8 @@
           useFallbackLocation();
           resolve();
         },
-        { timeout: 7000, enableHighAccuracy: true } // Naikkan timeout dan akurasi untuk presisi tinggi koordinat HP
+        // Fast: accept cached position (up to 5 min), low accuracy, very short timeout
+        { enableHighAccuracy: false, timeout: 3500, maximumAge: 300000 }
       );
     });
   }
@@ -794,14 +867,14 @@
   // ============================================
   async function loadTasks() {
     const cacheKey = `${state.currentTab}-${state.searchQuery}-${state.sortBy}`;
-    
+
     // First, check in-memory cache
     if (state.cache[cacheKey]) {
       renderTasks(state.cache[cacheKey], false);
     }
 
     state.isLoading = true;
-    
+
     // For INITIAL load or when no data is cached, use a short delay to prevent flicker
     // But if we already have some tasks from localStorage, don't show spinner unless it's really slow
     const delay = (state.persistentTasks.length > 0 && state.currentTab === 'progress') ? 1000 : 200;
@@ -828,9 +901,25 @@
           tasks = tasks.filter((t) => t.priority === state.filterPriority);
         }
 
+        // Module filter (Datasite vs PM vs CM vs Engineering)
+        if (state.currentModule === 'pm') {
+          tasks = tasks.filter(t => (t.subId && t.subId.startsWith('PM.')) || (t.description && t.description.includes('[PM]')));
+        } else if (state.currentModule === 'cm') {
+          tasks = tasks.filter(t => (t.subId && t.subId.startsWith('CM.')) || (t.description && t.description.includes('[CM]')));
+        } else if (state.currentModule === 'engineering') {
+          tasks = tasks.filter(t => (t.subId && t.subId.startsWith('ENG')) || (t.description && t.description.includes('[ENG]')));
+        } else {
+          // Default: Exclude PM, CM, and ENG tasks in Data Site module
+          tasks = tasks.filter(t =>
+            !(t.subId && t.subId.startsWith('PM')) && !(t.description && t.description.includes('[PM]')) &&
+            !(t.subId && t.subId.startsWith('CM')) && !(t.description && t.description.includes('[CM]')) &&
+            !(t.subId && t.subId.startsWith('ENG')) && !(t.description && t.description.includes('[ENG]'))
+          );
+        }
+
         state.tasks = tasks;
         state.cache[cacheKey] = tasks;
-        
+
         // Persistence (only for primary list)
         if (state.currentTab === 'progress' && !state.searchQuery) {
           localStorage.setItem('onsite_persistent_tasks', JSON.stringify(tasks));
@@ -858,8 +947,8 @@
     DOM.loadingContainer.style.display = 'flex';
     // Don't hide the task list yet to keep the UI stable if we have old data
     if (!state.tasks || state.tasks.length === 0) {
-        DOM.taskList.style.display = 'none';
-        DOM.emptyState.style.display = 'none';
+      DOM.taskList.style.display = 'none';
+      DOM.emptyState.style.display = 'none';
     }
   }
 
@@ -880,19 +969,19 @@
 
     DOM.emptyState.style.display = 'none';
     DOM.taskList.style.display = 'block';
-    
+
     // Optimization: only update DOM if content actually changed or if it was forced
     const newHtml = tasks.map((task, i) => createTaskCard(task, i)).join('');
     if (DOM.taskList.innerHTML !== newHtml) {
-        DOM.taskList.innerHTML = newHtml;
-        
-        // Re-attach click handlers only if HTML was updated
-        $$('.task-card').forEach((card) => {
-          card.addEventListener('click', () => {
-            const taskId = card.dataset.taskId;
-            openTaskDetail(taskId);
-          });
+      DOM.taskList.innerHTML = newHtml;
+
+      // Re-attach click handlers only if HTML was updated
+      $$('.task-card').forEach((card) => {
+        card.addEventListener('click', () => {
+          const taskId = card.dataset.taskId;
+          openTaskDetail(taskId);
         });
+      });
     }
   }
 
@@ -911,7 +1000,7 @@
 
     // Logic to hide/show badge based on user request
     const showBadge = state.currentTab === 'all' && reportStatus === 'Accept';
-    
+
     // Resolve location name reliably
     const displayLocationName = (task.location && task.location.name) || task.locationName || task.title || task.id;
 
@@ -1032,91 +1121,149 @@
       </div>
 
       <div class="detail-section" style="margin-top: 30px; border-top: 1px solid #eee; padding-top: 20px;">
-        ${task.status === 'approval' ? `
-          <!-- Approval Specific Buttons -->
-          <button class="btn btn-block btn-primary" id="btnCekDokumentasi" style="margin-bottom: 12px; border-radius: 8px; background: #6366F1; border: none; color: white;">
-            <span class="material-icons" style="margin-right: 8px;">visibility</span>
-            Cek Dokumentasi
-          </button>
-          <button class="btn btn-block" id="btnReject" style="margin-bottom: 12px; border-radius: 8px; background: #EF4444; border: none; color: white;">
-            <span class="material-icons" style="margin-right: 8px;">undo</span>
-            Reject (Balik ke Progress)
-          </button>
-          <button class="btn btn-block" id="btnAccept" style="border-radius: 8px; background: #10B981; border: none; color: white; padding: 10px;">
-            <span class="material-icons" style="margin-right: 8px;">verified</span>
-            Accept (Selesai)
-          </button>
-        ` : `
-          <!-- Progress / Default Buttons -->
+        ${((task.subId && task.subId.startsWith('ENG')) || (task.description && task.description.includes('[ENG]'))) ? `
+          <!-- ENGINEERING BUTTONS -->
           <button class="btn btn-block btn-primary" id="btnReport" style="margin-bottom: 12px; border-radius: 8px; background: #4F46E5; border: none; color: white;">
             <span class="material-icons" style="margin-right: 8px;">fact_check</span>
-            Report
+            Report Berita Acara
           </button>
-          <button class="btn btn-block" id="btnEditTask" style="margin-bottom: 12px; border-radius: 8px; background: #6366F1; border: none; color: white;">
-            <span class="material-icons" style="margin-right: 8px;">rate_review</span>
-            Review Site (Edit)
-          </button>
-          <button class="btn btn-block" id="btnDeleteTask" style="color: #d32f2f; background: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 8px;">
-            <span class="material-icons" style="margin-right: 8px;">delete_outline</span>
-            Hapus Lokasi
-          </button>
+          
+          ${task.status === 'approval' ? `
+            <button class="btn btn-block" id="btnReject" style="margin-bottom: 12px; border-radius: 8px; background: #EF4444; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">undo</span>
+              Reject (Balik ke Progress)
+            </button>
+            <button class="btn btn-block" id="btnAccept" style="border-radius: 8px; background: #10B981; border: none; color: white; padding: 10px;">
+              <span class="material-icons" style="margin-right: 8px;">verified</span>
+              Accept (Selesai)
+            </button>
+          ` : `
+            <button class="btn btn-block" id="btnEditTask" style="margin-bottom: 12px; border-radius: 8px; background: #6366F1; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">rate_review</span>
+              Review / Edit
+            </button>
+            <button class="btn btn-block" id="btnDeleteTask" style="color: #d32f2f; background: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 8px;">
+              <span class="material-icons" style="margin-right: 8px;">delete_outline</span>
+              Hapus
+            </button>
+          `}
+        ` : `
+          <!-- DEFAULT BUTTONS (DATA SITE / SURVEY) -->
+          ${task.status === 'approval' ? `
+            <button class="btn btn-block btn-primary" id="btnCekDokumentasi" style="margin-bottom: 12px; border-radius: 8px; background: #6366F1; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">visibility</span>
+              Cek Dokumentasi
+            </button>
+            <button class="btn btn-block" id="btnReject" style="margin-bottom: 12px; border-radius: 8px; background: #EF4444; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">undo</span>
+              Reject (Balik ke Progress)
+            </button>
+            <button class="btn btn-block" id="btnAccept" style="border-radius: 8px; background: #10B981; border: none; color: white; padding: 10px;">
+              <span class="material-icons" style="margin-right: 8px;">verified</span>
+              Accept (Selesai)
+            </button>
+          ` : `
+            <button class="btn btn-block btn-primary" id="btnReport" style="margin-bottom: 12px; border-radius: 8px; background: #4F46E5; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">fact_check</span>
+              Report
+            </button>
+            <button class="btn btn-block" id="btnEditTask" style="margin-bottom: 12px; border-radius: 8px; background: #6366F1; border: none; color: white;">
+              <span class="material-icons" style="margin-right: 8px;">rate_review</span>
+              Review / Edit
+            </button>
+            <button class="btn btn-block" id="btnDeleteTask" style="color: #d32f2f; background: #FFEBEE; border: 1px solid #FFCDD2; border-radius: 8px;">
+              <span class="material-icons" style="margin-right: 8px;">delete_outline</span>
+              Hapus
+            </button>
+          `}
         `}
       </div>
     `;
 
-    // ADD LISTENERS
-    if (task.status === 'approval') {
-      // 1. Cek Dokumentasi -> Langsung buka Fill Survey modal
-      document.getElementById('btnCekDokumentasi').addEventListener('click', () => {
+    // COMMON LISTENERS (btnReport, btnReject, btnAccept, btnDelete)
+    const btnReport = document.getElementById('btnReport');
+    if (btnReport) {
+      btnReport.addEventListener('click', async () => {
+        if (isEngineering) {
+          showSnackbar('🔍 Memuat Berita Acara...');
+          try {
+            let fetchId = null;
+            if (task.subId && task.subId.startsWith('ENG')) fetchId = task.subId;
+            else if (task.id && typeof task.id === 'string' && task.id.startsWith('ENG')) fetchId = task.id;
+            if (!fetchId && task.description) {
+              const match = task.description.match(/ID:\s*(ENG-[0-9]+)/i);
+              if (match) fetchId = match[1];
+            }
+            if (!fetchId) fetchId = task.subId || task.id;
+
+            const res = await API.getEngineeringReport(fetchId);
+            if (res.success && res.data) {
+              openEngineeringBA(res.data, true);
+              toggleModal(false);
+            } else {
+              showSnackbar('⚠️ Berita Acara tidak ditemukan (ID: ' + fetchId + ')');
+            }
+          } catch (err) {
+            showSnackbar('⚠️ Gagal mengambil Berita Acara.');
+          }
+        } else {
+          // Standard Survey Report
+          DOM.reportDetailId.textContent = task.id;
+          updateSummaryCounts();
+          toggleReportModal(true);
+          toggleModal(false);
+        }
+      });
+    }
+
+    const btnCekDok = document.getElementById('btnCekDokumentasi');
+    if (btnCekDok) {
+      btnCekDok.addEventListener('click', () => {
         toggleSurveyModal(true);
         toggleModal(false);
       });
+    }
 
-      // 2. Reject -> Balik ke Progress
-      document.getElementById('btnReject').addEventListener('click', async () => {
-        if (confirm('Review anda kurang lengkap? Site ini akan dikembalikan ke menu PROGRESS.')) {
-           try {
-             const res = await API.updateTask(task.id, { status: 'progress' });
-             if (res.success) {
-               showSnackbar('⏪ Site telah dikembalikan ke menu Progress.');
-               toggleModal(false);
-               loadTasks();
-               setActiveTab('progress');
-             }
-           } catch (err) {
-             showSnackbar('❌ Gagal me-reject site.');
-           }
+    const btnReject = document.getElementById('btnReject');
+    if (btnReject) {
+      btnReject.addEventListener('click', async () => {
+        if (confirm('Site ini akan dikembalikan ke menu PROGRESS?')) {
+          try {
+            const res = await API.updateTask(task.id, { status: 'progress' });
+            if (res.success) {
+              showSnackbar('⏪ Site telah dikembalikan ke Progress.');
+              toggleModal(false);
+              loadTasks();
+            }
+          } catch (err) { showSnackbar('❌ Gagal me-reject site.'); }
         }
       });
+    }
 
-      // 3. Accept -> Selesai
-      document.getElementById('btnAccept').addEventListener('click', async () => {
-        if (confirm('Apakah dokumentasi sudah benar dan site ini dinyatakan AMAN?')) {
-           try {
-             const res = await API.updateTask(task.id, { status: 'accepted' });
-             if (res.success) {
-               showSnackbar('✅ Site berhasil di-Accept! Status: AMAN.');
-               toggleModal(false);
-               loadTasks();
-               // Pindah ke tab ALL untuk melihat data histori
-               setActiveTab('all');
-             }
-           } catch (err) {
-             showSnackbar('❌ Gagal meng-accept site.');
-           }
+    const btnAccept = document.getElementById('btnAccept');
+    if (btnAccept) {
+      btnAccept.addEventListener('click', async () => {
+        if (confirm('Apakah dokumentasi sudah benar?')) {
+          try {
+            const res = await API.updateTask(task.id, { status: 'accepted' });
+            if (res.success) {
+              showSnackbar('✅ Site berhasil di-Accept!');
+              toggleModal(false);
+              loadTasks();
+              setActiveTab('all');
+            }
+          } catch (err) { showSnackbar('❌ Gagal meng-accept site.'); }
         }
       });
+    }
 
-    } else {
-      // EVENT LISTENERS FOR PROGRESS / OTHER
-      document.getElementById('btnReport').addEventListener('click', () => {
-        DOM.reportDetailId.textContent = task.id;
-        updateSummaryCounts();
-        toggleReportModal(true);
-        toggleModal(false);
-      });
-
-      document.getElementById('btnEditTask').addEventListener('click', () => {
+    const btnEdit = document.getElementById('btnEditTask');
+    if (btnEdit) {
+      btnEdit.addEventListener('click', () => {
+        if (isEngineering) {
+          showSnackbar('👷 Fitur edit Engineering sedang dikembangkan.');
+          return;
+        }
         const detailModal = document.getElementById('addSiteModal');
         detailModal.querySelector('.modal-title').textContent = 'Review / Perbarui Site';
         document.getElementById('siteId').value = task.id;
@@ -1216,7 +1363,7 @@
   // ============================================
   let snackbarTimeout = null;
 
-  function showSnackbar(message, duration = 3000) {
+  function showSnackbar(message, duration = 2000) {
     DOM.snackbarText.textContent = message;
     DOM.snackbar.classList.add('active');
 
@@ -1285,11 +1432,11 @@
         DOM.fabDropdownMenu.style.display = isOpen ? 'none' : 'flex';
         DOM.fabMenuBtn.querySelector('span').textContent = isOpen ? 'menu' : 'close';
         if (!isOpen) {
-           DOM.fabMenuBtn.style.background = '#6366F1';
-           DOM.fabMenuBtn.style.color = '#fff';
+          DOM.fabMenuBtn.style.background = '#6366F1';
+          DOM.fabMenuBtn.style.color = '#fff';
         } else {
-           DOM.fabMenuBtn.style.background = '#fff';
-           DOM.fabMenuBtn.style.color = '#1e293b';
+          DOM.fabMenuBtn.style.background = '#fff';
+          DOM.fabMenuBtn.style.color = '#1e293b';
         }
       });
 
@@ -1301,25 +1448,25 @@
           DOM.fabMenuBtn.querySelector('span').textContent = 'menu';
           DOM.fabMenuBtn.style.background = '#fff';
           DOM.fabMenuBtn.style.color = '#1e293b';
-          
+
           if (action === 'home') {
             // Back to Dashboard Menu if in list, or just close if already there
             const dashboardMenu = document.getElementById('dashboardMenuScreen');
             if (dashboardMenu) {
-                dashboardMenu.style.display = 'flex';
-                dashboardMenu.style.opacity = '0';
-                requestAnimationFrame(() => dashboardMenu.style.opacity = '1');
+              dashboardMenu.style.display = 'flex';
+              dashboardMenu.style.opacity = '0';
+              requestAnimationFrame(() => dashboardMenu.style.opacity = '1');
             }
           } else if (action === 'settings') {
-              DOM.settingsModal.classList.add('active');
-              DOM.settingsModalOverlay.classList.add('active');
-              updateThemeChips();
+            DOM.settingsModal.classList.add('active');
+            DOM.settingsModalOverlay.classList.add('active');
+            updateThemeChips();
           } else if (action === 'map') {
-              window.location.href = '/map';
+            window.location.href = '/map';
           } else if (action === 'locate') {
-              window.location.href = '/map?locate=true';
+            window.location.href = '/map?locate=true';
           } else {
-             showSnackbar(`Fitur ${item.textContent.trim()} akan segera hadir.`);
+            showSnackbar(`Fitur ${item.textContent.trim()} akan segera hadir.`);
           }
         });
       });
@@ -1518,16 +1665,46 @@
       }
     });
 
-    // Modal Add Site
+    // Modal Add Site / PM / CM / Engineering
     DOM.fabAddSite.addEventListener('click', () => {
-      state.editingTaskId = null;
-      document.getElementById('addSiteModal').querySelector('.modal-title').textContent = 'Tambah Site Baru';
-      document.getElementById('siteId').readOnly = false;
-      DOM.addSiteForm.reset();
-      toggleAddSiteModal(true);
+      if (state.currentModule === 'pm') {
+        togglePmModal(true);
+      } else if (state.currentModule === 'cm') {
+        toggleCmModal(true);
+      } else if (state.currentModule === 'engineering') {
+        toggleEngModal(true);
+      } else {
+        state.editingTaskId = null;
+        document.getElementById('addSiteModal').querySelector('.modal-title').textContent = 'Tambah Site Baru';
+        document.getElementById('siteId').readOnly = false;
+        DOM.addSiteForm.reset();
+        toggleAddSiteModal(true);
+      }
     });
     DOM.addSiteClose.addEventListener('click', () => toggleAddSiteModal(false));
     DOM.addSiteModalOverlay.addEventListener('click', () => toggleAddSiteModal(false));
+
+    // -- Engineering Report Dynamic Photos --
+    const btnAddEngPhoto = document.getElementById('btnAddEngPhoto');
+    const engPhotoList = document.getElementById('engPhotoList');
+    if (btnAddEngPhoto && engPhotoList) {
+      btnAddEngPhoto.onclick = () => {
+        const row = document.createElement('div');
+        row.className = 'eng-photo-row';
+        row.style.cssText = 'display: grid; grid-template-columns: 1fr 1fr; gap: 10px;';
+        row.innerHTML = `
+          <div class="photo-upload-btn" data-label="Sebelum" style="background: #f0fdfa; border: 2px dashed #67e8f9; border-radius: 12px; padding: 24px 8px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
+            <span class="material-icons" style="font-size: 28px; color: #0891B2; display: block; margin-bottom: 4px;">add_a_photo</span>
+            <span style="font-size: 0.7rem; color: #0891B2; font-weight: 600;">Foto Sebelum</span>
+          </div>
+          <div class="photo-upload-btn" data-label="Sesudah" style="background: #f0fdfa; border: 2px dashed #67e8f9; border-radius: 12px; padding: 24px 8px; text-align: center; cursor: pointer; transition: all 0.2s; position: relative; overflow: hidden;">
+            <span class="material-icons" style="font-size: 28px; color: #0891B2; display: block; margin-bottom: 4px;">add_a_photo</span>
+            <span style="font-size: 0.7rem; color: #0891B2; font-weight: 600;">Foto Sesudah</span>
+          </div>
+        `;
+        engPhotoList.appendChild(row);
+      };
+    }
 
     // Smart Coordinate Formatter
     const coordsInput = document.getElementById('coordinates');
@@ -1572,24 +1749,24 @@
     DOM.btnSaveProgress.addEventListener('click', saveSurveyProgress);
     DOM.btnSubmitSurvey.addEventListener('click', async () => {
       if (!state.activeTask) return;
-      
+
       const taskId = state.activeTask.id;
       showSnackbar('⏳ Mengirim laporan ke server...');
-      
+
       try {
         // 1. Update status di DB menjadi Approval
         const res = await API.updateTask(taskId, { status: 'approval' });
-        
+
         if (res.success) {
           // 2. Bersihkan draft lokal karena tugas sudah selesai
           localStorage.removeItem(`onsite_draft_${taskId}`);
-          
+
           showSnackbar('🚀 Laporan terkirim! Membuka Approval...');
-          
+
           // 3. Close modals
           toggleSurveyModal(false);
           toggleReportModal(false);
-          
+
           // 4. Pindah otomatis ke tab Approval untuk melihat hasilnya
           setTimeout(() => {
             setActiveTab('approval');
@@ -1658,7 +1835,11 @@
     // Keyboard shortcut: ESC to close overlays
     document.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') {
-        if (state.isModalOpen) toggleModal(false);
+        if (DOM.engBAModal && DOM.engBAModal.classList.contains('active')) toggleEngBAModal(false);
+        else if (DOM.engModal && DOM.engModal.classList.contains('active')) toggleEngModal(false);
+        else if (DOM.cmModal && DOM.cmModal.classList.contains('active')) toggleCmModal(false);
+        else if (DOM.pmModal && DOM.pmModal.classList.contains('active')) togglePmModal(false);
+        else if (state.isModalOpen) toggleModal(false);
         else if (DOM.addSiteModal.classList.contains('active')) toggleAddSiteModal(false);
         else if (state.isFilterOpen) toggleFilter(false);
         else if (state.isSortOpen) toggleSort(false);
@@ -1694,21 +1875,539 @@
 
     // Theme Switchers
     $$('.theme-chip').forEach(chip => {
-        chip.addEventListener('click', () => setTheme(chip.dataset.theme));
+      chip.addEventListener('click', () => setTheme(chip.dataset.theme));
     });
 
     if (DOM.settingsModalClose) {
       DOM.settingsModalClose.addEventListener('click', () => {
-          DOM.settingsModal.classList.remove('active');
-          DOM.settingsModalOverlay.classList.remove('active');
+        DOM.settingsModal.classList.remove('active');
+        DOM.settingsModalOverlay.classList.remove('active');
       });
     }
     if (DOM.settingsModalOverlay) {
       DOM.settingsModalOverlay.addEventListener('click', () => {
-          DOM.settingsModal.classList.remove('active');
-          DOM.settingsModalOverlay.classList.remove('active');
+        DOM.settingsModal.classList.remove('active');
+        DOM.settingsModalOverlay.classList.remove('active');
       });
     }
+
+    // PM Modal Close/Overlay
+    if (DOM.pmModalClose) {
+      DOM.pmModalClose.addEventListener('click', () => {
+        togglePmModal(false);
+      });
+    }
+    if (DOM.pmModalOverlay) {
+      DOM.pmModalOverlay.addEventListener('click', () => togglePmModal(false));
+    }
+
+    // PM Form Submit
+    if (DOM.pmForm) {
+      DOM.pmForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(DOM.pmForm);
+
+        const coords = (formData.get('pmCoordinates') || '').split(',');
+        const schedDate = formData.get('pmScheduleDate');
+        const formatted = schedDate ? new Date(schedDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+        const pmData = {
+          id: formData.get('pmSiteId'),
+          title: formData.get('pmLocationName'),
+          description: `[PM] WO: ${formData.get('pmWoNumber')}, Jenis: ${formData.get('pmType')}, Teknisi: ${formData.get('pmTechnician')}, Desa: ${formData.get('pmVillage') || '-'}, Kecamatan: ${formData.get('pmDistrict') || '-'}, Kabupaten: ${formData.get('pmRegency') || '-'}, Provinsi: ${formData.get('pmProvince') || '-'}${formData.get('pmNotes') ? ', Catatan: ' + formData.get('pmNotes') : ''}`,
+          status: 'progress',
+          priority: 'medium',
+          assignee: formData.get('pmTechnician') || 'Administrator',
+          location: {
+            lat: parseFloat(coords[0]) || 0,
+            lng: parseFloat(coords[1]) || 0,
+            name: formData.get('pmLocationName')
+          },
+          subId: 'PM.' + (formData.get('pmWoNumber') || 'WO-' + Date.now()),
+          reportStatus: 'Accept',
+          planDate: formatted,
+          distance: '0 km away'
+        };
+
+        try {
+          const res = await API.createTask(pmData);
+          if (res.success) {
+            showSnackbar('✅ Work Order PM berhasil ditambahkan!');
+            togglePmModal(false);
+            DOM.pmForm.reset();
+            loadTasks();
+          }
+        } catch (err) {
+          console.error('PM Submit error:', err);
+          showSnackbar('❌ Error: ' + (err.message || 'Server error'));
+        }
+      });
+    }
+
+    // CM Modal Close/Overlay
+    if (DOM.cmModalClose) {
+      DOM.cmModalClose.addEventListener('click', () => {
+        toggleCmModal(false);
+      });
+    }
+    if (DOM.cmModalOverlay) {
+      DOM.cmModalOverlay.addEventListener('click', () => toggleCmModal(false));
+    }
+
+    // CM Form Submit
+    if (DOM.cmForm) {
+      DOM.cmForm.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        const formData = new FormData(DOM.cmForm);
+
+        const coords = (formData.get('cmCoordinates') || '').split(',');
+        const reportDate = formData.get('cmReportDate');
+        const formatted = reportDate ? new Date(reportDate).toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' }) : new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'short', year: 'numeric' });
+
+        const cmData = {
+          id: formData.get('cmSiteId'),
+          title: formData.get('cmLocationName'),
+          description: `[CM] Tiket: ${formData.get('cmTicketNumber')}, Gangguan: ${formData.get('cmType')}, Teknisi: ${formData.get('cmTechnician')}, Desa: ${formData.get('cmVillage') || '-'}, Kecamatan: ${formData.get('cmDistrict') || '-'}, Kabupaten: ${formData.get('cmRegency') || '-'}, Provinsi: ${formData.get('cmProvince') || '-'}, Detail: ${formData.get('cmDescription') || '-'}`,
+          status: 'progress',
+          priority: formData.get('cmPriority') || 'high',
+          assignee: formData.get('cmTechnician') || 'Administrator',
+          location: {
+            lat: parseFloat(coords[0]) || 0,
+            lng: parseFloat(coords[1]) || 0,
+            name: formData.get('cmLocationName')
+          },
+          subId: 'CM.' + (formData.get('cmTicketNumber') || 'TT-' + Date.now()),
+          reportStatus: 'Accept',
+          planDate: formatted,
+          distance: '0 km away'
+        };
+
+        try {
+          const res = await API.createTask(cmData);
+          if (res.success) {
+            showSnackbar('✅ Tiket CM berhasil ditambahkan!');
+            toggleCmModal(false);
+            DOM.cmForm.reset();
+            loadTasks();
+          }
+        } catch (err) {
+          console.error('CM Submit error:', err);
+          showSnackbar('❌ Error: ' + (err.message || 'Server error'));
+        }
+      });
+    }
+
+    // Engineering Modal Close/Overlay
+    if (DOM.engModalClose) {
+      DOM.engModalClose.addEventListener('click', () => {
+        toggleEngModal(false);
+      });
+    }
+    if (DOM.engModalOverlay) {
+      DOM.engModalOverlay.addEventListener('click', () => toggleEngModal(false));
+    }
+
+    // ============================================================
+    // Engineering Embedded Map (Leaflet + Nominatim / OSM)
+    // ============================================================
+    (function initEngMap() {
+      const searchInput = document.getElementById('engLocationSearch');
+      const gpsBtn = document.getElementById('btnGetEngLocation');
+      const mapContainer = document.getElementById('engMapContainer');
+      const coordsHidden = document.getElementById('engCoordinates');
+      const coordsDisplay = document.getElementById('engCoordsDisplay');
+      const statusEl = document.getElementById('engLocationStatus');
+      const locationName = document.getElementById('engLocationName');
+      const addressField = document.getElementById('engAddress');
+
+      if (!mapContainer || !gpsBtn) return;
+
+      let engMap = null;
+      let engMarker = null;
+      let nominatimTimer = null;
+
+      // Center default: Monas, Jakarta
+      const DEFAULT_LAT = -6.175392;
+      const DEFAULT_LNG = 106.827153;
+
+      function setStatus(type, msg) {
+        if (!statusEl) return;
+        if (type === 'hidden') { statusEl.style.display = 'none'; return; }
+        const styles = {
+          success: 'background:#dcfce7; color:#166534; border:1px solid #bbf7d0;',
+          error: 'background:#fee2e2; color:#991b1b; border:1px solid #fecaca;',
+          loading: 'background:#e0f2fe; color:#0369a1; border:1px solid #bae6fd;'
+        };
+        const icons = { success: 'check_circle', error: 'location_off', loading: 'sync' };
+        statusEl.style.cssText = `display:flex; align-items:center; gap:6px; padding:6px 10px; border-radius:6px; font-size:0.75rem; font-weight:600; margin-bottom:10px; ${styles[type]}`;
+        statusEl.innerHTML = `<span class="material-icons ${type === 'loading' ? 'rotating' : ''}" style="font-size:16px;">${icons[type]}</span>${msg}`;
+      }
+
+      function updateCoords(lat, lng) {
+        const val = `${parseFloat(lat).toFixed(6)}, ${parseFloat(lng).toFixed(6)}`;
+        if (coordsHidden) coordsHidden.value = val;
+        if (coordsDisplay) { coordsDisplay.style.display = 'block'; coordsDisplay.textContent = '📍 ' + val; }
+      }
+
+      function revGeocode(lat, lng) {
+        fetch(`https://nominatim.openstreetmap.org/reverse?lat=${lat}&lon=${lng}&format=json`, {
+          headers: { 'Accept-Language': 'id', 'User-Agent': 'OnsiteApp/3' }
+        })
+          .then(r => r.json())
+          .then(data => {
+            if (data && data.display_name) {
+              const addr = data.display_name;
+              // Always update address field to follow the map
+              if (addressField) addressField.value = addr;
+
+              // For location name, we update if it's empty or has a generic value
+              if (locationName) {
+                const shortName = data.name || data.address?.suburb || data.address?.city_district || data.address?.city || addr.split(',')[0];
+                if (!locationName.value || locationName.value === 'Lokasi Baru' || locationName.value.length < 3) {
+                  locationName.value = shortName;
+                }
+              }
+              if (searchInput) searchInput.value = addr.substring(0, 80);
+              setStatus('success', 'Lokasi teridentifikasi ✓');
+            }
+          })
+          .catch(() => { });
+      }
+
+      window._initEngMapCore = function () {
+        if (engMap || typeof L === 'undefined') return;
+
+        try {
+          engMap = L.map('engMapContainer', {
+            zoomControl: true,
+            tap: true,
+            dragging: false, // Lock dragging by default
+            scrollWheelZoom: false, // Lock scroll zoom by default
+            touchZoom: true
+          }).setView([DEFAULT_LAT, DEFAULT_LNG], 13);
+
+          // Enable map controls only after click
+          engMap.on('click', () => {
+            if (!engMap.dragging.enabled()) {
+              engMap.dragging.enable();
+
+              // UI Feedback: Icon instead of text
+              const hint = document.getElementById('engMapHint');
+              const activeIcon = document.getElementById('engMapActiveIcon');
+              if (hint) hint.style.display = 'none';
+              if (activeIcon) {
+                activeIcon.style.display = 'block';
+                setTimeout(() => activeIcon.style.opacity = '1', 10);
+              }
+            }
+          });
+
+          L.tileLayer('https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png', {
+            attribution: '© OpenStreetMap contributors',
+            maxZoom: 19
+          }).addTo(engMap);
+
+          const customIcon = L.divIcon({
+            html: `<div style="background:#0891B2;width:18px;height:18px;border-radius:50% 50% 50% 0;transform:rotate(-45deg);border:3px solid #fff;box-shadow:0 2px 8px rgba(0,0,0,0.4);"></div>`,
+            iconSize: [18, 18],
+            iconAnchor: [9, 18],
+            popupAnchor: [0, -20],
+            className: ''
+          });
+
+          engMarker = L.marker([DEFAULT_LAT, DEFAULT_LNG], { icon: customIcon, draggable: true }).addTo(engMap);
+
+          engMap.on('click', (e) => {
+            const { lat, lng } = e.latlng;
+            engMarker.setLatLng([lat, lng]);
+            updateCoords(lat, lng);
+            revGeocode(lat, lng);
+          });
+
+          engMarker.on('dragend', () => {
+            const { lat, lng } = engMarker.getLatLng();
+            updateCoords(lat, lng);
+            revGeocode(lat, lng);
+          });
+
+          // Kickstart map tiles
+          setTimeout(() => engMap.invalidateSize(), 300);
+        } catch (e) {
+          console.error('Leaflet init error:', e);
+          setStatus('error', 'Gagal memuat peta. Cek koneksi.');
+        }
+      };
+
+      function flyToAndPin(lat, lng, zoom) {
+        if (!engMap) window._initEngMapCore();
+        if (!engMap) return;
+
+        engMarker.setLatLng([lat, lng]);
+        engMap.flyTo([lat, lng], zoom || 16, { duration: 1.2 });
+        updateCoords(lat, lng);
+
+        // Multiple invalidateSize calls to ensure it captures the end of CSS transitions
+        setTimeout(() => engMap.invalidateSize(), 50);
+        setTimeout(() => engMap.invalidateSize(), 300);
+        setTimeout(() => engMap.invalidateSize(), 800);
+      }
+
+      // ---------- GPS button ----------
+      gpsBtn.addEventListener('click', () => {
+        if (!navigator.geolocation) {
+          setStatus('error', 'GPS tidak didukung browser');
+          return;
+        }
+        setStatus('loading', 'Mencari sinyal GPS...');
+        window._initEngMapCore();
+
+        gpsBtn.disabled = true;
+
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            const lat = pos.coords.latitude;
+            const lng = pos.coords.longitude;
+            flyToAndPin(lat, lng, 17);
+            gpsBtn.disabled = false;
+            gpsBtn.style.background = '#059669';
+            gpsBtn.innerHTML = '<span class="material-icons" style="font-size:18px;">check_circle</span> OK';
+            setStatus('success', 'Lokasi GPS didapatkan ✓');
+            revGeocode(lat, lng);
+          },
+          (err) => {
+            let userMsg = 'GPS gagal: ' + err.message;
+            if (err.message.includes('secure origin') || err.message.includes('Secure Origin')) {
+              userMsg = '⚠️ GPS Ditolak! Fitur GPS otomatis memerlukan koneksi HTTPS atau "localhost". Anda tetap bisa memilih lokasi dengan mengetuk peta secara manual.';
+            } else if (err.code === 1) {
+              userMsg = '⚠️ Izin Lokasi Ditolak! Silakan aktifkan izin lokasi pada browser Anda.';
+            } else if (err.code === 3) {
+              userMsg = '⚠️ Waktu Habis! Tidak dapat menemukan sinyal GPS. Silakan coba lagi atau pilih manual.';
+            }
+
+            setStatus('error', userMsg);
+            gpsBtn.disabled = false;
+            gpsBtn.innerHTML = '<span class="material-icons" style="font-size:18px;">my_location</span> GPS';
+          },
+          { enableHighAccuracy: true, timeout: 10000, maximumAge: 60000 }
+        );
+      });
+
+      // ---------- Text search ----------
+      searchInput.addEventListener('input', () => {
+        clearTimeout(nominatimTimer);
+        const q = searchInput.value.trim();
+        if (q.length < 3) { setStatus('hidden', ''); return; }
+
+        setStatus('loading', 'Mencari...');
+        nominatimTimer = setTimeout(() => {
+          fetch(`https://nominatim.openstreetmap.org/search?q=${encodeURIComponent(q)}&format=json&limit=1&countrycodes=id`, {
+            headers: { 'Accept-Language': 'id', 'User-Agent': 'OnsiteApp/3' }
+          })
+            .then(r => r.json())
+            .then(results => {
+              if (results && results.length > 0) {
+                const place = results[0];
+                const lat = parseFloat(place.lat);
+                const lng = parseFloat(place.lon);
+                flyToAndPin(lat, lng, 16);
+                // Aggressively update location name and address when searching
+                if (locationName) locationName.value = place.name || q;
+                if (addressField) addressField.value = place.display_name;
+                setStatus('success', 'Lokasi ditemukan ✓');
+              } else {
+                setStatus('error', '⚠️ Alamat tidak ditemukan');
+              }
+            })
+            .catch(() => setStatus('error', '❌ Layanan pencarian offline'));
+        }, 500);
+      });
+
+      // ---------- Modal Integration ----------
+      window._resetEngMap = function () {
+        if (!engMap) {
+          window._initEngMapCore();
+        } else {
+          engMarker.setLatLng([DEFAULT_LAT, DEFAULT_LNG]);
+          engMap.setView([DEFAULT_LAT, DEFAULT_LNG], 13);
+          // Re-lock map on reset
+          if (engMap.dragging) engMap.dragging.disable();
+          if (engMap.scrollWheelZoom) engMap.scrollWheelZoom.disable();
+
+          const hint = document.getElementById('engMapHint');
+          const activeIcon = document.getElementById('engMapActiveIcon');
+          if (hint) hint.style.display = 'block';
+          if (activeIcon) {
+            activeIcon.style.opacity = '0';
+            setTimeout(() => activeIcon.style.display = 'none', 300);
+          }
+          // Crucial for modal visibility
+          setTimeout(() => engMap.invalidateSize(), 100);
+          setTimeout(() => engMap.invalidateSize(), 400);
+          setTimeout(() => engMap.invalidateSize(), 1000);
+        }
+        if (coordsHidden) coordsHidden.value = '';
+        if (coordsDisplay) coordsDisplay.style.display = 'none';
+        if (searchInput) searchInput.value = '';
+        if (locationName) locationName.value = '';
+        if (addressField) addressField.value = '';
+        if (statusEl) statusEl.style.display = 'none';
+
+        // Reset dynamic photos - keep only first row
+        const engPhotoList = document.getElementById('engPhotoList');
+        if (engPhotoList) {
+          const rows = engPhotoList.querySelectorAll('.eng-photo-row');
+          for (let i = 1; i < rows.length; i++) rows[i].remove();
+          // Clear images in first row
+          engPhotoList.querySelectorAll('.captured-preview').forEach(img => img.remove());
+          engPhotoList.querySelectorAll('.material-icons').forEach(ico => ico.style.display = 'block');
+        }
+
+        gpsBtn.disabled = false;
+        gpsBtn.style.background = '#0891B2';
+        gpsBtn.innerHTML = '<span class="material-icons" style="font-size:18px;">my_location</span> GPS';
+      };
+    })();
+
+    // Engineering History Buttons
+    if (DOM.btnViewEngHistory) {
+      DOM.btnViewEngHistory.addEventListener('click', () => {
+        toggleEngHistoryModal(true);
+        loadEngineeringReports();
+      });
+    }
+    if (DOM.engHistoryClose) {
+      DOM.engHistoryClose.addEventListener('click', () => toggleEngHistoryModal(false));
+    }
+    if (DOM.engHistoryOverlay) {
+      DOM.engHistoryOverlay.addEventListener('click', () => toggleEngHistoryModal(false));
+    }
+
+    // Engineering Form Submit
+    if (DOM.engForm) {
+      DOM.engForm.addEventListener('submit', (e) => {
+        e.preventDefault();
+        const formData = new FormData(DOM.engForm);
+        if (!formData.get('engEngineerName') || !formData.get('engLocationName')) {
+          showSnackbar('⚠️ Nama Teknisi dan Lokasi wajib diisi.');
+          return;
+        }
+        toggleEngModal(false);
+        toggleEngBAModal(true);
+      });
+    }
+
+    // BA Modal Handlers
+    if (DOM.engBAClose) {
+      DOM.engBAClose.addEventListener('click', () => {
+        toggleEngBAModal(false);
+        toggleEngModal(true);
+      });
+    }
+
+    if (DOM.btnClearSigTech) {
+      DOM.btnClearSigTech.addEventListener('click', () => state.sigPadTech && state.sigPadTech.clear());
+    }
+
+    if (DOM.btnClearSigPIC) {
+      DOM.btnClearSigPIC.addEventListener('click', () => state.sigPadPIC && state.sigPadPIC.clear());
+    }
+
+    // Engineering BA Submission - Expose as global to bypass any pointer-events/listener issues
+    window.submitEngineeringBA = async function () {
+      try {
+        // Fallback checks
+        const baPICPrintName = document.getElementById('baPICPrintName');
+        const engForm = document.getElementById('engForm');
+        const btnSubmit = document.getElementById('btnFinalSubmitBA');
+        const baReportId = document.getElementById('baReportId');
+
+        if (!baPICPrintName || !baPICPrintName.value.trim()) {
+          showSnackbar('⚠️ Nama PIC/Customer wajib diisi!');
+          if (baPICPrintName) baPICPrintName.focus();
+          return;
+        }
+
+        if (state.sigPadPIC && state.sigPadPIC.isEmpty()) {
+          showSnackbar('⚠️ Tanda Tangan PIC wajib diisi!');
+          return;
+        }
+
+        showSnackbar('⏳ Menyimpan Berita Acara...');
+        if (btnSubmit) {
+          btnSubmit.innerHTML = 'Menyimpan...';
+          btnSubmit.disabled = true;
+        }
+
+        let formData = new FormData();
+        if (engForm) formData = new FormData(engForm);
+
+        const reportId = baReportId ? baReportId.textContent.replace('ID: ', '').trim() : 'ENG-' + Date.now();
+        const coordsStr = formData.get('engCoordinates') || '0,0';
+        const coords = coordsStr.split(',');
+
+        // Get photos
+        let photoBefore = null;
+        let photoAfter = null;
+        const firstRow = document.querySelector('.eng-photo-row');
+        if (firstRow) {
+          const bImg = firstRow.querySelector('.photo-upload-btn[data-label="Sebelum"] .captured-preview');
+          const aImg = firstRow.querySelector('.photo-upload-btn[data-label="Sesudah"] .captured-preview');
+          if (bImg) photoBefore = bImg.src;
+          if (aImg) photoAfter = aImg.src;
+        }
+
+        const engData = {
+          reportId: reportId,
+          engineerName: formData.get('engEngineerName') || '',
+          locationName: formData.get('engLocationName') || '',
+          address: formData.get('engAddress') || '',
+          team: formData.get('engTeam') || '',
+          activityType: formData.get('engActivityType') || '',
+          timeStart: formData.get('engTimeStart') || '',
+          timeEnd: formData.get('engTimeEnd') || '',
+          description: formData.get('engDescription') || '',
+          equipment: formData.get('engEquipment') || '',
+          status: formData.get('engStatus') || '',
+          notes: formData.get('engNotes') || '',
+          lat: parseFloat(coords[0]) || 0,
+          lng: parseFloat(coords[1]) || 0,
+          photoBefore: photoBefore,
+          photoAfter: photoAfter,
+          signatureTechnician: state.sigPadTech ? state.sigPadTech.toDataURL() : null,
+          signaturePic: state.sigPadPIC ? state.sigPadPIC.toDataURL() : null,
+          picName: baPICPrintName.value.trim()
+        };
+
+        const res = await API.createEngineeringReport(engData);
+        if (res.success) {
+          showSnackbar('✅ Berita Acara berhasil disimpan!');
+
+          if (engForm) engForm.reset();
+          loadTasks(); // Update main dashboard
+
+          // Re-fetch the saved report to display it
+          const refreshRes = await API.getEngineeringReport(reportId);
+          if (refreshRes.success && refreshRes.data) {
+            openEngineeringBA(refreshRes.data, true);
+          } else {
+            toggleEngBAModal(false);
+            toggleEngHistoryModal(true);
+            loadEngineeringReports();
+          }
+        } else {
+          throw new Error(res.error || 'Gagal menyimpan ke database');
+        }
+      } catch (err) {
+        console.error('Final Submission Error:', err);
+        showSnackbar('❌ Error: ' + err.message);
+      } finally {
+        const btnSubmit = document.getElementById('btnFinalSubmitBA');
+        if (btnSubmit) {
+          btnSubmit.disabled = false;
+          btnSubmit.innerHTML = '<span class="material-icons">verified_user</span> SIMPAN BERITA ACARA';
+        }
+      }
+    };
   }
 
   function toggleAddSiteModal(open) {
@@ -1719,6 +2418,311 @@
     } else {
       DOM.addSiteModal.classList.remove('active');
       DOM.addSiteModalOverlay.classList.remove('active');
+    }
+  }
+
+  function togglePmModal(open) {
+    if (open) {
+      DOM.pmModal.classList.add('active');
+      DOM.pmModalOverlay.classList.add('active');
+      document.getElementById('pmSiteId').focus();
+    } else {
+      DOM.pmModal.classList.remove('active');
+      DOM.pmModalOverlay.classList.remove('active');
+    }
+  }
+
+  function toggleCmModal(open) {
+    if (open) {
+      DOM.cmModal.classList.add('active');
+      DOM.cmModalOverlay.classList.add('active');
+      document.getElementById('cmSiteId').focus();
+    } else {
+      DOM.cmModal.classList.remove('active');
+      DOM.cmModalOverlay.classList.remove('active');
+    }
+  }
+
+  function toggleEngModal(open) {
+    if (open) {
+      DOM.engModal.classList.add('active');
+      DOM.engModalOverlay.classList.add('active');
+
+      // Reset form and map state for fresh report
+      if (DOM.engForm) DOM.engForm.reset();
+      if (window._resetEngMap) window._resetEngMap();
+
+      // Focus location search
+      const locSearch = document.getElementById('engLocationSearch');
+      if (locSearch) setTimeout(() => locSearch.focus(), 300);
+
+      // Auto-set timestamp
+      const tsEl = document.getElementById('engTimestamp');
+      if (tsEl) {
+        const now = new Date();
+        tsEl.textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric' }) + ' • ' + now.toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+      }
+      // Auto-set date field to today
+      const dateField = document.getElementById('engDate');
+      if (dateField && !dateField.value) {
+        dateField.value = new Date().toISOString().split('T')[0];
+      }
+    } else {
+      DOM.engModal.classList.remove('active');
+      DOM.engModalOverlay.classList.remove('active');
+    }
+  }
+
+  function toggleEngBAModal(open, reportData = null, readonly = false) {
+    if (open) {
+      DOM.engBAModalOverlay.classList.add('active');
+      DOM.engBAModal.classList.add('active');
+
+      const resizeCanvas = (canvas, pad) => {
+        const ratio = Math.max(window.devicePixelRatio || 1, 1);
+        canvas.width = canvas.offsetWidth * ratio;
+        canvas.height = canvas.offsetHeight * ratio;
+        canvas.getContext("2d").scale(ratio, ratio);
+        pad.clear();
+      };
+
+      // Set visibility of controls
+      if (readonly) {
+        if (DOM.btnFinalSubmitBA) DOM.btnFinalSubmitBA.style.display = 'none';
+        if (DOM.btnClearSigTech) DOM.btnClearSigTech.style.display = 'none';
+        if (DOM.btnClearSigPIC) DOM.btnClearSigPIC.style.display = 'none';
+        if (DOM.baPICPrintName) DOM.baPICPrintName.readOnly = true;
+      } else {
+        if (DOM.btnFinalSubmitBA) DOM.btnFinalSubmitBA.style.display = 'flex';
+        if (DOM.btnClearSigTech) DOM.btnClearSigTech.style.display = 'block';
+        if (DOM.btnClearSigPIC) DOM.btnClearSigPIC.style.display = 'block';
+        if (DOM.baPICPrintName) DOM.baPICPrintName.readOnly = false;
+      }
+
+      // Initialize pads if they don't exist
+      if (typeof SignaturePad !== 'undefined') {
+        if (!state.sigPadTech) state.sigPadTech = new SignaturePad(DOM.sigTechnician, { penColor: '#1e293b' });
+        if (!state.sigPadPIC) state.sigPadPIC = new SignaturePad(DOM.sigPIC, { penColor: '#1e293b' });
+
+        // Ensure canvas resize happens after layout
+        requestAnimationFrame(() => {
+          resizeCanvas(DOM.sigTechnician, state.sigPadTech);
+          resizeCanvas(DOM.sigPIC, state.sigPadPIC);
+
+          if (readonly) {
+            state.sigPadTech.off();
+            state.sigPadPIC.off();
+            if (reportData && reportData.signature_technician) state.sigPadTech.fromDataURL(reportData.signature_technician);
+            if (reportData && reportData.signature_pic) state.sigPadPIC.fromDataURL(reportData.signature_pic);
+          } else {
+            state.sigPadTech.on();
+            state.sigPadPIC.on();
+            state.sigPadTech.clear();
+            state.sigPadPIC.clear();
+          }
+        });
+      }
+
+      if (reportData) {
+        // RENDER FROM DATABASE
+        DOM.baReportId.textContent = 'ID: ' + reportData.report_id;
+        DOM.baTechnician.textContent = reportData.engineer_name || '--';
+        DOM.baLocation.textContent = reportData.location_name || '--';
+        DOM.baActivity.textContent = reportData.activity_type || '--';
+        DOM.baStatus.textContent = reportData.status || '--';
+        DOM.baDescription.textContent = reportData.description || 'Tidak ada detail.';
+        DOM.baGeneratedTime.textContent = new Date(reportData.created_at).toLocaleString('id-ID');
+
+        const city = reportData.location_name?.split(' ')[0] || 'Jakarta';
+        const dateStr = new Date(reportData.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        DOM.baFullDateLocation.textContent = `${city}, ${dateStr}`;
+        DOM.baTechnicianPrintName.textContent = (reportData.engineer_name || '--').toUpperCase();
+        DOM.baPICPrintName.value = reportData.pic_name || '';
+
+        DOM.baPhotoBeforeContainer.innerHTML = reportData.photo_before ? `<img src="${reportData.photo_before}" style="width:100%; height:100%; object-fit:cover;">` : '<span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>';
+        DOM.baPhotoAfterContainer.innerHTML = reportData.photo_after ? `<img src="${reportData.photo_after}" style="width:100%; height:100%; object-fit:cover;">` : '<span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>';
+
+        if (state.sigPadTech && reportData.signature_technician) state.sigPadTech.fromDataURL(reportData.signature_technician);
+        if (state.sigPadPIC && reportData.signature_pic) state.sigPadPIC.fromDataURL(reportData.signature_pic);
+
+      } else {
+        // RENDER FROM FORM (Fresh BA)
+        const formData = new FormData(DOM.engForm);
+        const now = new Date();
+        DOM.baReportId.textContent = 'ID: ENG-' + Date.now();
+        DOM.baTechnician.textContent = formData.get('engEngineerName') || '--';
+        DOM.baLocation.textContent = formData.get('engLocationName') || '--';
+        DOM.baActivity.textContent = formData.get('engActivityType') || '--';
+        DOM.baStatus.textContent = formData.get('engStatus') || '--';
+        DOM.baDescription.textContent = formData.get('engDescription') || 'Tidak ada detail.';
+        DOM.baGeneratedTime.textContent = now.toLocaleDateString('id-ID', { weekday: 'long', day: '2-digit', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' });
+
+        const city = formData.get('engLocationName')?.split(' ')[0] || 'Jakarta';
+        const dateStr = now.toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+        if (DOM.baFullDateLocation) DOM.baFullDateLocation.textContent = `${city}, ${dateStr}`;
+        if (DOM.baTechnicianPrintName) DOM.baTechnicianPrintName.textContent = (formData.get('engEngineerName') || 'NAMA TEKNISI').toUpperCase();
+        if (DOM.baPICPrintName) DOM.baPICPrintName.value = '';
+
+        const engPhotoList = document.getElementById('engPhotoList');
+        if (engPhotoList) {
+          const rows = engPhotoList.querySelectorAll('.eng-photo-row');
+          if (rows.length > 0) {
+            const firstRow = rows[0];
+            const beforeImg = firstRow.querySelector('.photo-upload-btn[data-label="Sebelum"] .captured-preview');
+            const afterImg = firstRow.querySelector('.photo-upload-btn[data-label="Sesudah"] .captured-preview');
+
+            DOM.baPhotoBeforeContainer.innerHTML = beforeImg ? `<img src="${beforeImg.src}" style="width:100%; height:100%; object-fit:cover;">` : '<span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>';
+            DOM.baPhotoAfterContainer.innerHTML = afterImg ? `<img src="${afterImg.src}" style="width:100%; height:100%; object-fit:cover;">` : '<span class="material-icons" style="color: #cbd5e1; font-size: 32px;">image</span>';
+          }
+        }
+      }
+    } else {
+      DOM.engBAModalOverlay.classList.remove('active');
+      DOM.engBAModal.classList.remove('active');
+    }
+  }
+
+  function openEngineeringBA(reportData, readonly = false) {
+    toggleEngBAModal(true, reportData, readonly);
+  }
+
+  function toggleEngHistoryModal(open) {
+    if (open) {
+      DOM.engHistoryModal.classList.add('active');
+      DOM.engHistoryOverlay.classList.add('active');
+    } else {
+      DOM.engHistoryModal.classList.remove('active');
+      DOM.engHistoryOverlay.classList.remove('active');
+    }
+  }
+
+  async function loadEngineeringReports() {
+    if (!DOM.engHistoryBody) return;
+
+    DOM.engHistoryBody.innerHTML = '<tr><td colspan="6" style="text-align: center; padding: 40px; color: #64748b;"><span class="material-icons rotating" style="font-size: 24px; vertical-align: middle; margin-right: 8px;">sync</span> Loading data...</td></tr>';
+    DOM.engHistoryEmpty.style.display = 'none';
+
+    try {
+      const res = await API.getEngineeringReports();
+      if (res.success && res.data.length > 0) {
+        DOM.engHistoryBody.innerHTML = res.data.map(rep => `
+          <tr>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
+              <div style="font-weight: 600; color: #1e293b;">${new Date(rep.created_at).toLocaleDateString('id-ID', { day: '2-digit', month: 'short' })}</div>
+              <div style="font-size: 0.65rem; color: #94a3b8;">${new Date(rep.created_at).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' })}</div>
+            </td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
+               <div style="font-weight: 600;">${rep.location_name}</div>
+               <div style="font-size: 0.7rem; color: #64748b; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 150px;">${rep.address || '-'}</div>
+            </td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9; color: #334155;">${rep.engineer_name}</td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9; color: #334155;">${rep.activity_type}</td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9; color: #334155;">${rep.time_start} - ${rep.time_end}</td>
+            <td style="padding: 12px 8px; border-bottom: 1px solid #f1f5f9;">
+              <span style="display: inline-block; padding: 2px 8px; border-radius: 4px; font-weight: 700; font-size: 0.65rem; background: ${rep.status === 'Selesai' ? '#dcfce7' : '#fef9c3'}; color: ${rep.status === 'Selesai' ? '#166534' : '#854d0e'}; border: 1px solid ${rep.status === 'Selesai' ? '#bbf7d0' : '#fef08a'};">
+                ${rep.status.toUpperCase()}
+              </span>
+            </td>
+          </tr>
+        `).join('');
+      } else {
+        DOM.engHistoryBody.innerHTML = '';
+        DOM.engHistoryEmpty.style.display = 'flex';
+      }
+    } catch (err) {
+      console.error('Fetch engineering reports error:', err);
+      DOM.engHistoryBody.innerHTML = `<tr><td colspan="6" style="text-align: center; padding: 40px; color: #ef4444;">❌ Gagal memuat data: ${err.message}</td></tr>`;
+    }
+  }
+
+
+  function updateModuleStyles(module) {
+    const header = document.getElementById('appHeader');
+    const tabNav = document.getElementById('tabNav');
+    const indicator = document.getElementById('tabIndicator');
+    const fabAdd = document.getElementById('fabAddSite');
+    const appTitle = document.getElementById('appTitle');
+
+    if (!header || !tabNav || !fabAdd) return;
+
+    // Reset styles then apply based on module
+    header.style.background = '';
+    tabNav.style.background = '';
+    tabNav.style.boxShadow = '';
+    if (indicator) indicator.style.background = '';
+    header.querySelectorAll('.material-icons, .sort-icon').forEach(el => el.style.color = '');
+    if (appTitle) {
+      appTitle.style.color = '';
+      appTitle.style.fontSize = '';
+    }
+
+    if (module === 'pm') {
+      // Premium Two-Tone Amber
+      header.style.background = 'linear-gradient(135deg, #d97706 0%, #92400e 100%)';
+      tabNav.style.background = '#f59e0b';
+      tabNav.style.boxShadow = '0 4px 12px rgba(217, 119, 6, 0.2)';
+      if (indicator) indicator.style.background = '#ffffff';
+      fabAdd.style.background = 'linear-gradient(135deg, #f59e0b 0%, #d97706 100%)';
+
+      header.querySelectorAll('.material-icons, .sort-icon').forEach(el => el.style.color = '#ffffff');
+      if (appTitle) {
+        appTitle.style.color = '#ffffff';
+        appTitle.style.fontSize = '1.1rem';
+      }
+      $$('.tab-item').forEach(item => {
+        item.style.color = 'rgba(255, 255, 255, 0.7)';
+        if (item.classList.contains('active')) item.style.color = '#ffffff';
+      });
+    } else if (module === 'cm') {
+      // Premium Two-Tone Emerald
+      header.style.background = 'linear-gradient(135deg, #059669 0%, #064e3b 100%)';
+      tabNav.style.background = '#10b981';
+      tabNav.style.boxShadow = '0 4px 12px rgba(5, 150, 105, 0.2)';
+      if (indicator) indicator.style.background = '#ffffff';
+      fabAdd.style.background = 'linear-gradient(135deg, #10b981 0%, #059669 100%)';
+
+      header.querySelectorAll('.material-icons, .sort-icon').forEach(el => el.style.color = '#ffffff');
+      if (appTitle) {
+        appTitle.style.color = '#ffffff';
+        appTitle.style.fontSize = '1.1rem';
+      }
+      $$('.tab-item').forEach(item => {
+        item.style.color = 'rgba(255, 255, 255, 0.7)';
+        if (item.classList.contains('active')) item.style.color = '#ffffff';
+      });
+    } else if (module === 'engineering') {
+      // Premium Two-Tone Cyan
+      header.style.background = 'linear-gradient(135deg, #0891b2 0%, #155e75 100%)';
+      tabNav.style.background = '#06b6d4';
+      tabNav.style.boxShadow = '0 4px 12px rgba(6, 182, 212, 0.2)';
+      if (indicator) indicator.style.background = '#ffffff';
+      fabAdd.style.background = 'linear-gradient(135deg, #06b6d4 0%, #0891b2 100%)';
+
+      header.querySelectorAll('.material-icons, .sort-icon').forEach(el => el.style.color = '#ffffff');
+      if (appTitle) {
+        appTitle.style.color = '#ffffff';
+        appTitle.style.fontSize = '1.1rem';
+      }
+      $$('.tab-item').forEach(item => {
+        item.style.color = 'rgba(255, 255, 255, 0.7)';
+        if (item.classList.contains('active')) item.style.color = '#ffffff';
+      });
+    } else {
+      // Original Indigo/Blue but cleaner
+      header.style.background = 'linear-gradient(135deg, #312e81 0%, #1e1b4b 100%)';
+      tabNav.style.background = '#4f46e5';
+      if (indicator) indicator.style.background = '#ffffff';
+      fabAdd.style.background = 'linear-gradient(135deg, #6366F1 0%, #4F46E5 100%)';
+
+      header.querySelectorAll('.material-icons, .sort-icon').forEach(el => el.style.color = '#ffffff');
+      if (appTitle) {
+        appTitle.style.color = '#ffffff';
+        appTitle.style.fontSize = '1.2rem';
+      }
+      $$('.tab-item').forEach(item => {
+        item.style.color = 'rgba(255, 255, 255, 0.7)';
+        if (item.classList.contains('active')) item.style.color = '#ffffff';
+      });
     }
   }
 
@@ -1746,7 +2750,7 @@
           requestAnimationFrame(() => { dashboardMenu.style.opacity = '1'; });
         }, 300);
       };
-      
+
       btnEnter.addEventListener('touchstart', () => {
         if (window.navigator.vibrate) window.navigator.vibrate(10);
       }, { passive: true });
@@ -1767,9 +2771,45 @@
         card.addEventListener('click', () => {
           const menu = card.dataset.menu;
           if (menu === 'datasite') {
-            // Navigate to the Data Site (task list) view
+            state.currentModule = 'datasite';
+            updateModuleStyles('datasite');
+            const titleEl = document.getElementById('appTitle');
+            if (titleEl) titleEl.textContent = 'Onsite v3.10.2';
             dashboardMenu.style.opacity = '0';
-            setTimeout(() => { dashboardMenu.style.display = 'none'; }, 400);
+            setTimeout(() => {
+              dashboardMenu.style.display = 'none';
+              loadTasks();
+            }, 400);
+          } else if (menu === 'pm') {
+            state.currentModule = 'pm';
+            updateModuleStyles('pm');
+            const titleEl = document.getElementById('appTitle');
+            if (titleEl) titleEl.textContent = 'PM - Preventive Maintenance';
+            dashboardMenu.style.opacity = '0';
+            setTimeout(() => {
+              dashboardMenu.style.display = 'none';
+              loadTasks();
+            }, 400);
+          } else if (menu === 'cm') {
+            state.currentModule = 'cm';
+            updateModuleStyles('cm');
+            const titleEl = document.getElementById('appTitle');
+            if (titleEl) titleEl.textContent = 'CM - Corrective Maintenance';
+            dashboardMenu.style.opacity = '0';
+            setTimeout(() => {
+              dashboardMenu.style.display = 'none';
+              loadTasks();
+            }, 400);
+          } else if (menu === 'engineering') {
+            state.currentModule = 'engineering';
+            updateModuleStyles('engineering');
+            const titleEl = document.getElementById('appTitle');
+            if (titleEl) titleEl.textContent = 'Engineering Report';
+            dashboardMenu.style.opacity = '0';
+            setTimeout(() => {
+              dashboardMenu.style.display = 'none';
+              loadTasks();
+            }, 400);
           } else {
             showSnackbar(`🚧 Menu "${card.querySelector('span:last-child').textContent}" akan segera hadir.`);
           }
@@ -1854,7 +2894,7 @@
   function saveSurveyProgress() {
     if (!state.activeTask) return;
     const taskId = state.activeTask.id;
-    
+
     const progress = {
       techData: [],
       photos: [],
@@ -1891,7 +2931,7 @@
             }
           });
         }
-        
+
         const na = btn.closest('.doc-card')?.querySelector('.na-checkbox');
         if (na && na.checked) {
           progress.photos.push({ category, index: i, isNA: true });
@@ -1913,7 +2953,7 @@
 
     try {
       const progress = JSON.parse(saved);
-      
+
       // 1. Restore Tech Data
       progress.techData.forEach(item => {
         const cards = DOM.techItemsContainer.querySelectorAll('.doc-card');
@@ -1959,7 +2999,7 @@
           }
         }
       });
-      
+
       updateSummaryCounts();
     } catch (e) {
       console.error('Failed to load progress', e);

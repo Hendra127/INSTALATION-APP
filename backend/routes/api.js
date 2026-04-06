@@ -14,6 +14,11 @@ router.put('/tasks/:id', taskController.updateTask);
 router.delete('/tasks/:id', taskController.deleteTask);
 router.post('/tasks/photos', taskController.uploadPhoto);
 
+// Engineering routes
+router.post('/engineering-reports', taskController.createEngineeringReport);
+router.get('/engineering-reports', taskController.getEngineeringReports);
+router.get('/engineering-reports/:id', taskController.getEngineeringReportByReportId);
+
 // Health check
 router.get('/health', (req, res) => {
   res.json({

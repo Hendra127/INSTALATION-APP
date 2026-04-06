@@ -160,12 +160,53 @@ const uploadPhoto = async (req, res) => {
   }
 };
 
+const createEngineeringReport = async (req, res) => {
+  try {
+    const report = req.body;
+    
+    // We can also create a general task for it to show up in the main list
+    // Or just save to engineering_reports table as requested
+    const saved = await db.addEngineeringReport(report);
+    
+    if (!saved) {
+      return res.status(500).json({ success: false, message: 'Failed to save engineering report' });
+    }
+    
+    res.status(201).json({ success: true, data: saved });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getEngineeringReports = async (req, res) => {
+  try {
+    const reports = await db.getEngineeringReports();
+    res.json({ success: true, data: reports });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
+const getEngineeringReportByReportId = async (req, res) => {
+  const { id } = req.params;
+  try {
+    const report = await db.getEngineeringReportByReportId(id);
+    if (!report) return res.status(404).json({ success: false, message: 'Report not found' });
+    res.json({ success: true, data: report });
+  } catch (error) {
+    res.status(500).json({ success: false, message: error.message });
+  }
+};
+
 module.exports = {
   getTasks,
   getTask,
   createTask,
   updateTask,
   deleteTask,
-  uploadPhoto
+  uploadPhoto,
+  createEngineeringReport,
+  getEngineeringReports,
+  getEngineeringReportByReportId
 };
 

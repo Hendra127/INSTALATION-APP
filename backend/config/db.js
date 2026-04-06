@@ -187,6 +187,82 @@ const getDB = () => {
       } catch (err) {
         return { progress: 0, approval: 0, all: 0 };
       }
+    },
+
+    async addEngineeringReport(report) {
+      if (!pool) return null;
+      try {
+        // Ensure table exists with signature and photo fields
+        await pool.execute(`
+          CREATE TABLE IF NOT EXISTS engineering_reports (
+            id INT AUTO_INCREMENT PRIMARY KEY,
+            report_id VARCHAR(100),
+            engineer_name VARCHAR(255),
+            location_name VARCHAR(255),
+            address TEXT,
+            team VARCHAR(100),
+            activity_type VARCHAR(200),
+            time_start VARCHAR(50),
+            time_end VARCHAR(50),
+            description TEXT,
+            equipment TEXT,
+            status VARCHAR(100),
+            notes TEXT,
+            lat DECIMAL(10, 8),
+            lng DECIMAL(11, 8),
+            photo_before LONGTEXT,
+            photo_after LONGTEXT,
+            signature_technician LONGTEXT,
+            signature_pic LONGTEXT,
+            pic_name VARCHAR(255),
+            created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+          )
+        `);
+
+        const query = `
+          INSERT INTO engineering_reports 
+          (report_id, engineer_name, location_name, address, team, activity_type, time_start, time_end, description, equipment, status, notes, lat, lng, photo_before, photo_after, signature_technician, signature_pic, pic_name) 
+          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+        `;
+        const params = [
+          report.reportId, report.engineerName, report.locationName, report.address, 
+          report.team, report.activityType, report.timeStart, report.timeEnd, 
+          report.description, report.equipment, report.status, report.notes, 
+          report.lat || 0, report.lng || 0,
+          report.photoBefore || null, report.photoAfter || null,
+          report.signatureTechnician || null, report.signaturePic || null,
+          report.picName || null
+        ];
+        
+        const [result] = await pool.execute(query, params);
+        report.dbId = result.insertId;
+        return report;
+      } catch (err) {
+        console.error('❌ Failed to add engineering report:', err.message);
+        return null;
+      }
+    },
+
+    async getEngineeringReports() {
+      if (!pool) return [];
+      try {
+        const [rows] = await pool.execute('SELECT * FROM engineering_reports ORDER BY created_at DESC');
+        return rows;
+      } catch (err) {
+        console.error('❌ Failed to get engineering reports:', err.message);
+        return [];
+      }
+    },
+
+    async getEngineeringReportByReportId(reportId) {
+      if (!pool) return null;
+      try {
+        const [rows] = await pool.execute('SELECT * FROM engineering_reports WHERE report_id = ?', [reportId]);
+        return rows.length > 0 ? rows[0] : null;
+      } catch (err) {
+        console.error('❌ Failed to get engineering report:', err.message);
+        return null;
+      }
     }
   };
   return db;
